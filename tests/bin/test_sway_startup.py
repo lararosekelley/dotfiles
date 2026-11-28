@@ -179,7 +179,8 @@ class SwayStartupTest(unittest.TestCase):
                 "focus, focus parent",
                 "-q exec -- gtk-launch zen.desktop",
                 '-q [app_id="startup-callie"] focus, splith',
-                "-q exec -- kitty --class startup-linecast --hold linecast sky",
+                "-q exec -- kitty --class startup-linecast --hold "
+                "linecast sky --fov 180",
                 '-q [app_id="startup-linecast"] move left, focus, splitv',
                 "-q exec -- kitty --class startup-shell-left --hold",
                 "-q workspace number 2",

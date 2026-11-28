@@ -5,7 +5,8 @@
 # left, and fastfetch above the cliamp music player beside it; workspace 2 has
 # Neovim. With `wide`, for an ultrawide display, workspace 1 also has the
 # default browser in the right third, and linecast's sky (over WEATHER_LOCATION)
-# above a shell left of Callie, sharing Callie's third; workspace 2 has two
+# above a shell left of Callie, with Callie as wide as the music column (see
+# size_columns); workspace 2 has two
 # shells in the right third beside Neovim. Without it, the browser has
 # workspace 3 to itself.
 #
@@ -98,6 +99,40 @@ keep_browser_in_place() {
   done
 }
 
+# on the ultrawide's workspace 1, the browser and the linecast column take these
+# ten-thousandths of the width, and Callie and the music column share the rest
+# equally
+browser_share=3314
+linecast_share=1441
+size_columns() {
+  local sizes width height gap browser linecast music
+  [ -n "$browser_id" ] || return 0
+  # the workspace's width and height, and the gap between windows: the space
+  # between the music column and the browser
+  sizes=$(swaymsg -t get_tree | jq -r --argjson id "$browser_id" '
+    (first(.. | objects | select(.type? == "workspace" and .name == "1"))
+      | .rect) as $workspace
+    | first(.. | objects | select(.id? == $id) | .rect) as $browser
+    | first(.. | objects
+        | select(.nodes? and any(.nodes[]; .app_id? == "startup-cliamp"))
+        | .rect) as $music
+    | "\($workspace.width) \($workspace.height) \($browser.x - $music.x - $music.width)"')
+  read -r width height gap <<< "$sizes"
+  [[ "$width $height $gap" =~ ^[0-9]+\ [0-9]+\ [0-9]+$ ]] || return 0
+  browser=$((width * browser_share / 10000))
+  linecast=$((width * linecast_share / 10000))
+  music=$(((width - browser - linecast - 3 * gap) / 2))
+  # resizing one column takes the space from the other two equally, so repeat
+  # until the music column and the browser both settle
+  for _ in $(seq 1 6); do
+    swaymsg -q "[app_id=\"startup-cliamp\"] focus, focus parent, resize set width $music px"
+    swaymsg -q "[con_id=$browser_id] resize set width $browser px"
+  done
+  # Callie and the linecast column share their container, so this is exact
+  swaymsg -q "[app_id=\"startup-callie\"] resize set width $music px"
+  swaymsg -q "[app_id=\"startup-linecast\"] resize set height $(((height - gap) / 2)) px"
+}
+
 # the ids of every window open now
 windows() { swaymsg -t get_tree | jq -c '[.. | objects | select(.pid?) | .id]'; }
 
@@ -145,9 +180,10 @@ if $wide; then
   # again wraps it in a container of its own, the new window opens to its
   # right, and moves left
   swaymsg -q '[app_id="startup-callie"] focus, splith'
-  open linecast linecast sky \
+  open linecast linecast sky --fov 180 \
     && swaymsg -q '[app_id="startup-linecast"] move left, focus, splitv'
   open shell-left
+  size_columns
 fi
 
 swaymsg -q workspace number 2
