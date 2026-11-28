@@ -1,5 +1,5 @@
 {
-  "$schema": "https://opencode.ai/theme.json",
+  "$schema": "https://opencode.ai/docs/theme.json",
   "theme": {
     "primary": {
       "dark": "#f08fb8",
@@ -52,10 +52,6 @@
     "backgroundElement": {
       "dark": "#33243a",
       "light": "#f3e7ee"
-    },
-    "backgroundMenu": {
-      "dark": "#261a2a",
-      "light": "#fffafc"
     },
     "border": {
       "dark": "#3d2c42",
