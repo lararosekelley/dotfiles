@@ -20,7 +20,7 @@ all() {
 }
 
 if [ "${1:-}" = status ]; then
-  printf '{"text": "", "tooltip": "%s notifications. Click for the history"}\n' "$(all | jq length)"
+  printf '{"text": "󰂚", "tooltip": "%s notifications. Click for the history"}\n' "$(all | jq length)"
   exit 0
 fi
 

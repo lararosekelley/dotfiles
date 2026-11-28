@@ -38,7 +38,7 @@
 
     "sway/mode": { "format": "{}" },
     "sway/scratchpad": {
-        "format": " {count}",
+        "format": "󰍜 {count}",
         "show-empty": false,
         "tooltip-format": "{app}: {title}"
     },
@@ -55,7 +55,7 @@
         "on-click": "kitty --class weather weather forecast"
     },
     "clock": {
-        "format": " {:%a %b %d  %I:%M %p}",
+        "format": "󰅐 {:%a %b %d  %I:%M %p}",
         "tooltip-format": "<tt><small>{calendar}</small></tt>",
         "calendar": {
             "mode": "month",
@@ -110,22 +110,22 @@
     },
     "idle_inhibitor": {
         "format": "{icon}",
-        "format-icons": { "activated": "", "deactivated": "" },
+        "format-icons": { "activated": "󰈈", "deactivated": "󰈉" },
         "tooltip-format-activated": "Staying awake",
         "tooltip-format-deactivated": "Idle as usual"
     },
     "pulseaudio": {
         "format": "{icon} {volume}%",
         "format-muted": "󰝟 muted",
-        "format-bluetooth": " {volume}%",
-        "format-icons": { "default": ["", "", ""] },
+        "format-bluetooth": "󰂰 {volume}%",
+        "format-icons": { "default": ["󰕿", "󰖀", "󰕾"] },
         "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
         // pick the output or input in rofi (audio-menu in ~/.bin)
         "on-click-right": "audio-menu"
     },
     "network": {
-        "format-wifi": " {essid}",
-        "format-ethernet": " wired",
+        "format-wifi": "󰖩 {essid}",
+        "format-ethernet": "󰈀 wired",
         "format-disconnected": "󰖪 offline",
         "tooltip-format": "{ifname}: {ipaddr}/{cidr}",
         "on-click": "wifi-menu"
@@ -151,8 +151,8 @@
         "interval": 5,
         "on-click": "kitty --class hardware watch -n 2 sensors"
     },
-    "cpu": { "format": " {usage}%", "interval": 5 },
-    "memory": { "format": "󰍛 {percentage}%", "interval": 10 },
+    "cpu": { "format": "󰓅 {usage}%", "interval": 5 },
+    "memory": { "format": "󰘚 {percentage}%", "interval": 10 },
     // the laptop panel's or the desktop monitor's brightness, hidden where
     // there's neither; scroll to change it (script in ~/.bin)
     "custom/brightness": {
@@ -166,9 +166,9 @@
     "battery": {
         "states": { "warning": 30, "critical": 15 },
         "format": "{icon} {capacity}%",
-        "format-charging": " {capacity}%",
-        "format-plugged": " {capacity}%",
-        "format-icons": ["", "", "", "", ""],
+        "format-charging": "󰂄 {capacity}%",
+        "format-plugged": "󰚥 {capacity}%",
+        "format-icons": ["󰂎", "󰁻", "󰁾", "󰂁", "󰁹"],
         "tooltip-format": "{timeTo}"
     },
     "tray": { "spacing": 8 }
