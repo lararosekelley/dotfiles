@@ -111,7 +111,7 @@ Interpreters come from `pyenv`. The `neovim3` and `neovim2` virtualenvs provide
 Neovim's Python providers; Neovim uses each only if it exists.
 
 Isolated CLI tools are installed with `pipx`: black, flake8, gcalcli, glances,
-konsave, litecli, poetry, sqlfluff, vale. `aider` is installed with `uv tool`.
+konsave, linecast, litecli, poetry, sqlfluff, vale. `aider` is installed with `uv tool`.
 
 ```bash
 pipx upgrade-all

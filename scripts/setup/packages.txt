@@ -70,6 +70,7 @@ fprintd-enroll            fprintd                   fprintd
 # command is in: PackageKit's helper on Fedora, pkgfile on Arch
 /usr/libexec/pk-command-not-found,pkgfile  PackageKit-command-not-found  pkgfile
 gcalcli                   -                         -               pipx install gcalcli
+linecast                  -                         -               pipx install linecast
 k9s                       k9s                       k9s
 kubectl                   kubernetes1.34-client     kubectl
 helm                      helm                      helm

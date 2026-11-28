@@ -12,20 +12,30 @@ SCRIPT = REPO / "home/dot_bin/executable_sway-startup"
 # Records each call. `exec -- kitty --class startup-NAME ...` adds a window with
 # that app_id to the tree, and `exec -- gtk-launch ...` one named browser,
 # unless the name is listed in $NEVER; get_tree prints them with pids and ids.
+# With $CRASH set, the browser window is replaced by a new one when the script
+# returns to workspace 1 at the end.
 SWAYMSG = """\
 #!/usr/bin/env bash
 echo "$*" >> "{log}"
+add() {{ echo "$1 $(($(wc -l < "{windows}") + 1))" >> "{windows}"; }}
 case "$*" in
   "-q exec -- kitty --class startup-"*)
-    id=$(sed -E 's/.*--class (startup-[a-z]+).*/\\1/' <<< "$*")
-    case " $NEVER " in *" ${{id#startup-}} "*) ;; *) echo "$id" >> "{windows}" ;; esac
+    id=$(sed -E 's/.*--class (startup-[a-z-]+).*/\\1/' <<< "$*")
+    case " $NEVER " in *" ${{id#startup-}} "*) ;; *) add "$id" ;; esac
     ;;
   "-q exec -- gtk-launch "*)
-    case " $NEVER " in *" browser "*) ;; *) echo browser >> "{windows}" ;; esac
+    case " $NEVER " in *" browser "*) ;; *) add browser ;; esac
+    ;;
+  "-q workspace number 1")
+    if [ -n "$CRASH" ] && [ -e "{tmp}/started" ]; then
+      sed -i 's/^browser /crashed /' "{windows}"
+      add browser
+    fi
+    touch "{tmp}/started"
     ;;
   "-t get_tree")
-    jq -R '{{app_id: ., pid: 1}}' "{windows}" \\
-      | jq -s '{{nodes: (to_entries | map(.value + {{id: .key}}))}}'
+    jq -R 'split(" ") | {{app_id: .[0], id: (.[1] | tonumber), pid: 1}}' \\
+      "{windows}" | jq -s '{{nodes: map(select(.app_id != "crashed"))}}'
     ;;
 esac
 """
@@ -41,16 +51,28 @@ class SwayStartupTest(unittest.TestCase):
         self.windows = self.tmp / "windows"
         self.windows.write_text("")
         swaymsg = self.bin / "swaymsg"
-        swaymsg.write_text(SWAYMSG.format(log=self.log, windows=self.windows))
+        swaymsg.write_text(
+            SWAYMSG.format(log=self.log, windows=self.windows, tmp=self.tmp)
+        )
         swaymsg.chmod(0o755)
-        for program in ("callie", "fastfetch", "cliamp", "nvim"):
+        for program in ("callie", "fastfetch", "cliamp", "nvim", "linecast"):
             self.install(program)
         self.stub_settings = self.bin / "xdg-settings"
         self.stub_settings.write_text("#!/usr/bin/env bash\necho zen.desktop\n")
         self.stub_settings.chmod(0o755)
         system = self.tmp / "system"
         system.mkdir()
-        for command in ("bash", "env", "jq", "rm", "sed", "seq", "sleep"):
+        for command in (
+            "bash",
+            "env",
+            "jq",
+            "rm",
+            "sed",
+            "seq",
+            "sleep",
+            "touch",
+            "wc",
+        ):
             (system / command).symlink_to(shutil.which(command))
         self.path = f"{self.bin}:{system}"
 
@@ -59,11 +81,13 @@ class SwayStartupTest(unittest.TestCase):
         stub.write_text("#!/usr/bin/env bash\n")
         stub.chmod(0o755)
 
-    def run_script(self, *args, never=""):
+    def run_script(self, *args, never="", crash="", guard="0"):
         env = {
             "PATH": self.path,
             "NEVER": never,
+            "CRASH": crash,
             "SWAY_STARTUP_WAIT": "3",
+            "SWAY_STARTUP_GUARD": guard,
             "XDG_RUNTIME_DIR": str(self.tmp),
         }
         return subprocess.run(
@@ -103,7 +127,6 @@ class SwayStartupTest(unittest.TestCase):
             f'[ "$(wc -l < "{count}")" -ge 3 ]\n'
         )
         wpctl.chmod(0o755)
-        (self.tmp / "system" / "wc").symlink_to(shutil.which("wc"))
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(count.read_text().splitlines()), 3)
@@ -140,7 +163,7 @@ class SwayStartupTest(unittest.TestCase):
         self.assertRegex(seen.read_text(), r"^[0-9]+\n$")
         self.assertFalse(marker.exists())
 
-    def test_the_wide_layout_puts_the_browser_and_a_shell_beside(self):
+    def test_the_wide_layout_adds_the_browser_linecast_and_shells(self):
         result = self.run_script("wide")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
@@ -152,16 +175,47 @@ class SwayStartupTest(unittest.TestCase):
                 "-q exec -- kitty --class startup-fastfetch --hold fastfetch",
                 '-q [app_id="startup-fastfetch"] focus, splitv',
                 "-q exec -- kitty --class startup-cliamp --hold cliamp",
-                '-q [app_id="startup-cliamp"] focus, focus parent',
+                '-q [app_id="startup-cliamp"] mark --add _sway_startup_music, '
+                "focus, focus parent",
                 "-q exec -- gtk-launch zen.desktop",
+                '-q [app_id="startup-callie"] focus, splith',
+                "-q exec -- kitty --class startup-linecast --hold linecast sky",
+                '-q [app_id="startup-linecast"] move left, focus, splitv',
+                "-q exec -- kitty --class startup-shell-left --hold",
                 "-q workspace number 2",
                 "-q exec -- kitty --class startup-nvim --hold nvim",
                 '-q [app_id="startup-nvim"] focus, splith',
                 "-q exec -- kitty --class startup-shell --hold",
+                '-q [app_id="startup-shell"] focus, splitv',
+                "-q exec -- kitty --class startup-shell-below --hold",
                 '-q [app_id="startup-nvim"] resize set width 66 ppt',
                 "-q workspace number 1",
             ],
         )
+
+    def test_a_browser_that_reopens_after_a_crash_is_put_back(self):
+        result = self.run_script("wide", crash="1", guard="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        new_id = len(self.windows.read_text().splitlines())
+        self.assertEqual(
+            self.calls()[-1],
+            f"-q [con_id={new_id}] move container to mark _sway_startup_music, "
+            "move right",
+        )
+
+    def test_on_a_laptop_a_reopened_browser_goes_back_to_workspace_3(self):
+        result = self.run_script(crash="1", guard="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        new_id = len(self.windows.read_text().splitlines())
+        self.assertEqual(
+            self.calls()[-1],
+            f"-q [con_id={new_id}] move container to workspace number 3",
+        )
+
+    def test_a_browser_still_open_is_left_alone(self):
+        result = self.run_script("wide", guard="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.calls()[-1], "-q workspace number 1")
 
     def test_a_browser_that_never_appears_is_reported_and_the_rest_still_open(self):
         result = self.run_script("wide", never="browser")
