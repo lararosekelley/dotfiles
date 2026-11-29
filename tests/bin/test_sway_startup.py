@@ -10,8 +10,9 @@ REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "home/dot_bin/executable_sway-startup"
 
 # Records each call. `exec -- kitty --class startup-NAME ...` adds a window with
-# that app_id to the tree, and `exec -- gtk-launch ...` one named browser,
-# unless the name is listed in $NEVER; get_tree prints them with pids and ids.
+# that app_id to the tree, and `exec -- gtk-launch DESKTOP` one named browser
+# for zen.desktop and DESKTOP otherwise, unless the name is listed in $NEVER;
+# get_tree prints them with pids and ids.
 # With $CRASH set, the browser window is replaced by a new one when the script
 # returns to workspace 1 at the end.
 SWAYMSG = """\
@@ -24,7 +25,9 @@ case "$*" in
     case " $NEVER " in *" ${{id#startup-}} "*) ;; *) add "$id" ;; esac
     ;;
   "-q exec -- gtk-launch "*)
-    case " $NEVER " in *" browser "*) ;; *) add browser ;; esac
+    name=${{@: -1}}
+    [ "$name" = zen.desktop ] && name=browser
+    case " $NEVER " in *" $name "*) ;; *) add "$name" ;; esac
     ;;
   "-q workspace number 1")
     if [ -n "$CRASH" ] && [ -e "{tmp}/started" ]; then
@@ -190,9 +193,26 @@ class SwayStartupTest(unittest.TestCase):
                 '-q [app_id="startup-shell"] focus, splitv',
                 "-q exec -- kitty --class startup-shell-below --hold",
                 '-q [app_id="startup-nvim"] resize set width 66 ppt',
+                "-q workspace number 3",
+                "-q exec -- gtk-launch org.callieapp.Jot",
+                "-q [con_id=10] focus, splith",
+                "-q exec -- gtk-launch net.thunderbird.Thunderbird",
+                "-q [con_id=11] focus, splitv",
+                "-q exec -- gtk-launch com.slack.Slack",
+                "-q [con_id=10] resize set width 50 ppt",
                 "-q workspace number 1",
             ],
         )
+
+    def test_an_app_on_workspace_3_that_never_appears_is_reported(self):
+        result = self.run_script("wide", never="net.thunderbird.Thunderbird")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(
+            "Thunderbird (net.thunderbird.Thunderbird) never appeared", result.stderr
+        )
+        calls = self.calls()
+        self.assertIn("-q exec -- gtk-launch com.slack.Slack", calls)
+        self.assertIn("-q [con_id=10] resize set width 50 ppt", calls)
 
     def test_a_browser_that_reopens_after_a_crash_is_put_back(self):
         result = self.run_script("wide", crash="1", guard="1")

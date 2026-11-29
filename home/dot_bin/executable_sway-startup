@@ -7,7 +7,8 @@
 # default browser in the right third, and linecast's sky (over WEATHER_LOCATION)
 # above a shell left of Callie, with Callie as wide as the music column (see
 # size_columns); workspace 2 has two
-# shells in the right third beside Neovim. Without it, the browser has
+# shells in the right third beside Neovim; workspace 3 has Jot in the left half,
+# and Thunderbird above Slack in the right half. Without it, the browser has
 # workspace 3 to itself.
 #
 # Zen sometimes crashes as it starts and reopens wherever the focus is by then,
@@ -136,19 +137,14 @@ size_columns() {
 # the ids of every window open now
 windows() { swaymsg -t get_tree | jq -c '[.. | objects | select(.pid?) | .id]'; }
 
-# open the default browser on the current workspace and wait for a new window;
-# its app_id varies by browser, so any window that wasn't open before counts.
-# The window's id and app_id go in browser_id and browser_app.
-browser_id=
-browser_app=
-browser() {
-  local before desktop new
-  desktop=$(xdg-settings get default-web-browser 2> /dev/null)
-  if [ -z "$desktop" ]; then
-    echo "sway-startup: no default browser set" >&2
-    missing=$((missing + 1))
-    return 1
-  fi
+# launch NAME DESKTOP: open the app with this desktop file on the current
+# workspace and wait for a new window; app_ids vary, so any window that wasn't
+# open before counts. The window's id and app_id go in launched_id and
+# launched_app.
+launched_id=
+launched_app=
+launch() {
+  local name=$1 desktop=$2 before new
   before=$(windows)
   swaymsg -q exec -- gtk-launch "$desktop"
   for _ in $(seq 1 $((wait_tenths * 3))); do
@@ -156,14 +152,31 @@ browser() {
       first(.. | objects | select(.pid? and (.id | IN($before[]) | not)))
       | "\(.id) \(.app_id // "")"')
     if [ -n "$new" ]; then
-      read -r browser_id browser_app <<< "$new"
+      read -r launched_id launched_app <<< "$new"
       return 0
     fi
     sleep 0.1
   done
-  echo "sway-startup: the browser ($desktop) never appeared" >&2
+  echo "sway-startup: $name ($desktop) never appeared" >&2
   missing=$((missing + 1))
   return 1
+}
+
+# open the default browser on the current workspace; its window's id and
+# app_id go in browser_id and browser_app
+browser_id=
+browser_app=
+browser() {
+  local desktop
+  desktop=$(xdg-settings get default-web-browser 2> /dev/null)
+  if [ -z "$desktop" ]; then
+    echo "sway-startup: no default browser set" >&2
+    missing=$((missing + 1))
+    return 1
+  fi
+  launch "the browser" "$desktop" || return 1
+  browser_id=$launched_id
+  browser_app=$launched_app
 }
 
 swaymsg -q workspace number 1
@@ -193,6 +206,15 @@ if $wide; then
   open shell && swaymsg -q '[app_id="startup-shell"] focus, splitv'
   open shell-below
   swaymsg -q '[app_id="startup-nvim"] resize set width 66 ppt'
+
+  swaymsg -q workspace number 3
+  jot=
+  launch Jot org.callieapp.Jot && jot=$launched_id \
+    && swaymsg -q "[con_id=$jot] focus, splith"
+  launch Thunderbird net.thunderbird.Thunderbird \
+    && swaymsg -q "[con_id=$launched_id] focus, splitv"
+  launch Slack com.slack.Slack
+  [ -n "$jot" ] && swaymsg -q "[con_id=$jot] resize set width 50 ppt"
 else
   swaymsg -q workspace number 3
   browser
