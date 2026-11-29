@@ -219,7 +219,7 @@ carry the theme settings over to the new file.
 
 - `scripts/install-deps` ends with what it couldn't install, such as npm
   packages when npm's global folder isn't writable, a Python version for
-  pyenv's `neovim3` environment, vale, google-java-format, or ueberzugpp. Rerun
+  pyenv's `neovim3` environment, vale, or google-java-format. Rerun
   `~/.config/nvim/scripts/install-deps` any time; it only installs what's
   missing.
 - Open `nvim` once: lazy.nvim installs the plugins and Mason the language

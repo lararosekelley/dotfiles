@@ -31,7 +31,7 @@ sources, plus [`apps-desktop.txt`](../scripts/setup/apps-desktop.txt) (Jellyfin)
 the desktop only. `chezmoi apply` installs whatever is missing through
 `scripts/setup/apps`, asking first; on Arch it builds AUR packages with paru.
 Callie and Jot are left out, as is everything machine-specific below
-(NVIDIA, akmods, `ueberzugpp`).
+(NVIDIA, akmods).
 
 Third-party repos in use:
 
@@ -44,7 +44,6 @@ Third-party repos in use:
 | `greylocklabs`            | Callie and Jot                |
 | `protonvpn-fedora-stable` | Proton VPN                    |
 | `rpmfusion-*`             | Steam, codecs, NVIDIA, akmods |
-| `home:justkidding`        | `ueberzugpp`                  |
 
 Some RPMs are installed from a downloaded file and have no repo, so `dnf upgrade`
 never updates them. Download the new RPM and `dnf install ./file.rpm` it:
