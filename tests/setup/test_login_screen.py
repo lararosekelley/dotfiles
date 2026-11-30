@@ -8,7 +8,24 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts/setup/login-screen"
-THEME = ("config.ini", "callie-colors.sh", "callie.ini")
+THEME = ("config.ini", "config-1.5.ini", "callie-colors.sh", "callie.ini")
+TOOLS = (
+    "bash",
+    "env",
+    "dirname",
+    "cmp",
+    "git",
+    "awk",
+    "grep",
+    "sort",
+    "head",
+    "cp",
+    "install",
+    "mkdir",
+    "chmod",
+    "mv",
+    "cat",
+)
 
 # A unit is enabled when its name is in the state file; `enable` adds to it and
 # `disable` takes it out. sddm is the display manager until it is disabled.
@@ -28,9 +45,11 @@ case "$1" in
 esac
 """
 
-# installing Ly adds the ly command and the packaged /etc/ly
+# installing Ly adds the ly command, of version $LY_VERSION, and the packaged
+# /etc/ly
 DNF = """\
-printf '#!/bin/sh\\n' > "{bin}/ly"; chmod +x "{bin}/ly"
+printf '#!/bin/sh\\necho "info: ly version ${{LY_VERSION:-1.5.0}}"\\n' > "{bin}/ly"
+chmod +x "{bin}/ly"
 mkdir -p "{etc}/lang"; echo packaged > "{etc}/config.ini"
 """
 
@@ -56,6 +75,11 @@ class LoginScreenTest(unittest.TestCase):
             (self.source / name).write_text((REPO / "system/ly" / name).read_text())
         self.git("add", ".")
         self.git("commit", "-qm", "new")
+        # a PATH without the machine's own ly, dnf, or systemctl
+        self.system = self.tmp / "system"
+        self.system.mkdir()
+        for command in TOOLS:
+            (self.system / command).symlink_to(shutil.which(command))
         self.stub("sudo", '"$@"')
         self.stub("systemctl", SYSTEMCTL.format(state=self.state))
         self.stub("dnf", DNF.format(bin=self.bin, etc=self.etc))
@@ -85,17 +109,18 @@ class LoginScreenTest(unittest.TestCase):
         )
         script.chmod(0o755)
 
-    def run_script(self, *args, machine="desktop", distro="fedora"):
+    def run_script(self, *args, machine="desktop", distro="fedora", ly="1.5.0"):
         os_release = self.tmp / "os-release"
         os_release.write_text(f"ID={distro}\n")
         self.log.write_text("")
         env = {
-            "PATH": f"{self.bin}:/usr/bin:/bin",
+            "PATH": f"{self.bin}:{self.system}",
             "HOME": str(self.tmp),
             "SETUP_MACHINE": machine,
             "SETUP_OS_RELEASE": str(os_release),
             "SETUP_LY_ETC": str(self.etc),
             "SETUP_LY_SOURCE": str(self.source),
+            "LY_VERSION": ly,
         }
         return subprocess.run(
             [str(SCRIPT), *args],
@@ -117,7 +142,7 @@ class LoginScreenTest(unittest.TestCase):
         self.assertEqual(self.sudo()[0], "sudo dnf install -y ly")
         self.assertEqual((self.etc / "config.ini.orig").read_text(), "packaged\n")
         for name, dest in zip(
-            THEME, ("config.ini", "callie-colors.sh", "lang/callie.ini")
+            THEME[1:], ("config.ini", "callie-colors.sh", "lang/callie.ini")
         ):
             self.assertEqual(
                 (self.etc / dest).read_text(), (self.source / name).read_text()
@@ -141,7 +166,24 @@ class LoginScreenTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             (self.etc / "config.ini").read_text(),
+            (self.source / "config-1.5.ini").read_text(),
+        )
+        self.assertEqual((self.etc / "config.ini.orig").read_text(), "packaged\n")
+
+    def test_ly_before_1_5_gets_its_own_config(self):
+        self.run_script("--yes", ly="1.4.1")
+        self.assertEqual(
+            (self.etc / "config.ini").read_text(),
             (self.source / "config.ini").read_text(),
+        )
+
+    def test_the_ly_1_4_theme_is_replaced_once_ly_is_1_5(self):
+        self.run_script("--yes", ly="1.4.1")
+        result = self.run_script("--yes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            (self.etc / "config.ini").read_text(),
+            (self.source / "config-1.5.ini").read_text(),
         )
         self.assertEqual((self.etc / "config.ini.orig").read_text(), "packaged\n")
 

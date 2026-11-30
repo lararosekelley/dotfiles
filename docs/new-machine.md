@@ -192,7 +192,7 @@ for up to 15 seconds before showing the failure.
 On Arch machines and the desktop, the login screen is
 [Ly](https://codeberg.org/fairyglade/ly). `system/ly/config.ini` themes it in
 Callie: a color-mixing animation, a big clock with the date in the corner, and a
-greeting. The console it draws on can't show 24-bit color, so `callie-colors.sh`
+greeting. Ly 1.5 changed its settings, so it gets `config-1.5.ini` instead. The console it draws on can't show 24-bit color, so `callie-colors.sh`
 loads Callie's colors into the console's 16 color slots first, and `callie.ini`
 words the key hints and labels.
 

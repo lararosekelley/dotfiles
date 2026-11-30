@@ -55,18 +55,25 @@ else
   }
 fi
 
-# whether $1 matches some committed version of the repo file $2, so replacing it
-# loses nothing
+# whether $1 matches some committed version of the repo files after it, so
+# replacing it loses nothing
 from_repo() {
   local blob
   blob=$(git hash-object "$1" 2> /dev/null) || return 1
-  git -C "$source" log --format= --raw --no-abbrev -- "$2" 2> /dev/null \
+  git -C "$source" log --format= --raw --no-abbrev -- "${@:2}" 2> /dev/null \
     | awk '{ print $4 }' | grep -qx "$blob"
 }
 
+# Ly 1.5 changed the config's settings, so it has a config of its own; without
+# Ly yet (a dry run), assume the version a fresh install gets
+version=$(ly --version 2>&1 | grep -oE '[0-9]+\.[0-9]+' | head -n 1)
+config=config.ini
+[ "$(printf '1.5\n%s\n' "${version:-1.5}" | sort -V | head -n 1)" = 1.5 ] \
+  && config='config-1.5.ini'
+
 # install the theme: repo file, destination, mode
 files=(
-  "config.ini $etc/config.ini 644"
+  "$config $etc/config.ini 644"
   "callie-colors.sh $etc/callie-colors.sh 755"
   "callie.ini $etc/lang/callie.ini 644"
 )
@@ -76,11 +83,12 @@ for entry in "${files[@]}"; do
   read -r name dest mode <<< "$entry"
   if cmp -s "$source/$name" "$dest"; then
     say "present: $dest"
-  elif [ "$name" = config.ini ] && [ ! -e "$etc/config.ini.orig" ]; then
+  elif [ "$name" = "$config" ] && [ ! -e "$etc/config.ini.orig" ]; then
     backup=true
     pending+=("$entry")
   elif [ ! -e "$dest" ] || from_repo "$dest" "$name" \
-    || { [ "$name" = config.ini ] && cmp -s "$dest" "$etc/config.ini.orig"; }; then
+    || { [ "$name" = "$config" ] && from_repo "$dest" config.ini config-1.5.ini; } \
+    || { [ "$name" = "$config" ] && cmp -s "$dest" "$etc/config.ini.orig"; }; then
     pending+=("$entry")
   else
     warn "$dest has changes of its own; left alone (compare it with system/ly/$name)"
