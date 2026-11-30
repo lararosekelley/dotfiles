@@ -28,6 +28,7 @@ tooltip label {
 #mode,
 #scratchpad,
 #datetime,
+#custom-sleep-blockers,
 #custom-recording,
 #custom-now-playing,
 #custom-dnd,
@@ -125,6 +126,10 @@ tooltip label {
 
 #custom-now-playing {
     color: #9dcca3;
+}
+
+#custom-sleep-blockers {
+    color: #d6ba86;
 }
 
 #custom-dnd.off {

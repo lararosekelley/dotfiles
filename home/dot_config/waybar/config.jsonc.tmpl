@@ -12,6 +12,7 @@
     "modules-left": [
         "tray",
         "sway/workspaces",
+        "custom/sleep-blockers",
         "custom/recording",
         "custom/now-playing",
         "sway/mode",
@@ -78,6 +79,13 @@
         "on-click-right": "now-playing toggle",
         "on-scroll-up": "now-playing next",
         "on-scroll-down": "now-playing previous"
+    },
+    "custom/sleep-blockers": {
+        "exec": "sleep-blockers status",
+        "return-type": "json",
+        "interval": 5,
+        "signal": 12,
+        "on-click": "sleep-blockers"
     },
     "custom/recording": {
         "exec": "screenrecord status",
