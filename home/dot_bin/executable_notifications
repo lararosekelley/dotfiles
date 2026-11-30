@@ -30,8 +30,14 @@ if [ "$(jq length <<< "$notifications")" -eq 0 ]; then
   exit 0
 fi
 
-# one line each: "App: summary - body", with the body on one line
-index=$(jq -r '.[] | "\(.app_name // "unknown"): \(.summary)"
+# one line each: "App: summary - body", with the body on one line. Some apps
+# (Slack's Flatpak) leave the app name empty and only set a desktop entry such
+# as com.slack.Slack, so name those after its last part.
+index=$(jq -r '.[] | ((.app_name // "") as $name | (.desktop_entry // "") as $entry
+      | if $name != "" then $name
+        elif $entry != "" then $entry | split(".") | last
+        else "unknown" end) as $app
+    | "\($app): \(.summary)"
     + (if (.body // "") != "" then " - " + (.body | gsub("\\s+"; " ")) else "" end)' \
   <<< "$notifications" \
   | rofi -dmenu -i -no-custom -format i -p notifications \

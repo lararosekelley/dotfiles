@@ -12,7 +12,12 @@ SCRIPT = REPO / "home/dot_bin/executable_notifications"
 SHOWING = [{"app_name": "Signal", "summary": "Hi", "body": "just now"}]
 HISTORY = [
     {"app_name": "Zen", "summary": "Download finished", "body": "report.pdf"},
-    {"app_name": "Slack", "summary": "New message", "body": "two\nlines"},
+    {
+        "app_name": None,
+        "desktop_entry": "com.slack.Slack",
+        "summary": "New message",
+        "body": "two\nlines",
+    },
 ]
 
 
