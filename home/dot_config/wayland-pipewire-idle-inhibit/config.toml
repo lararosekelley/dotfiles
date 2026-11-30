@@ -1,0 +1,8 @@
+# wayland-pipewire-idle-inhibit, which the sway config starts
+# reference: https://github.com/rafaelrc7/wayland-pipewire-idle-inhibit#config
+
+# cliamp keeps its stream open while paused, so it would keep the screen on
+# forever; music-awake in ~/.bin blocks sleep only while it plays. sleep-blockers
+# reads these app_name lines to leave the same streams out of its list.
+[[node_blacklist]]
+app_name = "cliamp"

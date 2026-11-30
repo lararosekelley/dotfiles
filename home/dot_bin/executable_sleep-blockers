@@ -3,11 +3,12 @@
 # What is keeping the machine from sleeping, and a way to end it. Blockers are
 # logind locks that block sleep or idle (such as Agent Awake's), and windows
 # whose idle inhibitor is on (sway's fullscreen rule, or the app's own, as when
-# a browser plays video). Picking one in rofi asks whether to allow it; no ends
-# it: a lock held by your own systemd-inhibit is stopped, and sway's rule is
-# turned off for that window. A lock held by another process, or an app's own
-# inhibitor, can't be ended from outside, so picking one says so. Either kind
-# can come back if its program takes a new one.
+# a browser plays video), and, while wayland-pipewire-idle-inhibit runs, audio
+# that is playing, except streams its config ignores. Picking one in rofi asks whether to allow it; no ends it: a
+# lock held by your own systemd-inhibit is stopped, and sway's rule is turned
+# off for that window. A lock held by another process, an app's own inhibitor,
+# or audio can't be ended from here, so picking one says so. Any of them can
+# come back if its program takes a new one.
 #
 # Usage: sleep-blockers [status]
 #
@@ -16,10 +17,10 @@
 set -uo pipefail
 
 # one line per blocker: its kind, id, and label, separated by tabs. The kind is
-# lock (endable), held (another process's lock), rule (sway's), or app (the
-# window's own inhibitor)
+# lock (endable), held (another process's lock), rule (sway's), app (the
+# window's own inhibitor), or audio (a playing stream)
 blockers() {
-  local me who why uid pid kind
+  local me who why uid pid kind ignored
   me=$(id -u)
   busctl --json=short call org.freedesktop.login1 /org/freedesktop/login1 \
     org.freedesktop.login1.Manager ListInhibitors 2> /dev/null \
@@ -36,6 +37,20 @@ blockers() {
     | select(.pid? and .inhibit_idle == true)
     | [if (.idle_inhibitors.application // "none") != "none" then "app" else "rule" end,
        .id, "\(.app_id // .window_properties.class // "window"): \(.name // "")"]
+    | map(tostring | gsub("\t"; " ")) | @tsv'
+  pgrep -f wayland-pipewire-idle-inhibit > /dev/null 2>&1 || return 0
+  # the streams its config ignores, by app_name pattern
+  ignored=$(sed -n 's/^app_name *= *"\(.*\)"$/\1/p' \
+    "${XDG_CONFIG_HOME:-$HOME/.config}/wayland-pipewire-idle-inhibit/config.toml" \
+    2> /dev/null | jq -Rsc 'split("\n") | map(select(length > 0))')
+  pw-dump 2> /dev/null | jq -r --argjson ignored "${ignored:-[]}" '.[]?
+    | select(.type == "PipeWire:Interface:Node")
+    | select(.info.props["media.class"] == "Stream/Output/Audio" and .info.state == "running")
+    | select((.info.props["application.name"] // "") as $name
+      | $ignored | any(. as $re | $name | test($re)) | not)
+    | (.info.props["application.name"] // .info.props["node.name"] // "unknown"
+      | sub("^PipeWire ALSA \\[(?<app>.*)\\]$"; "\(.app)")) as $app
+    | ["audio", .id, "audio: \($app)"]
     | map(tostring | gsub("\t"; " ")) | @tsv'
 }
 
@@ -58,6 +73,7 @@ index=$(for row in "${rows[@]}"; do
   IFS=$'\t' read -r kind _ label <<< "$row"
   case "$kind" in
     lock | held) printf '󰌾  %s\n' "$label" ;;
+    audio) printf '󰕾  %s\n' "$label" ;;
     *) printf '󰖯  %s\n' "$label" ;;
   esac
 done | rofi -dmenu -i -format i -p "blocking sleep") || exit 0
@@ -72,6 +88,10 @@ case "$kind" in
     ;;
   app)
     notify-send "Can't disallow $name" "It asked sway itself to stay awake, which can't be overridden; close it or stop its video to let the machine sleep."
+    exit 0
+    ;;
+  audio)
+    notify-send "Can't disallow ${label#audio: }" "Playing audio keeps the screen awake; pause it to let the machine sleep."
     exit 0
     ;;
 esac

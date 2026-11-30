@@ -35,6 +35,9 @@ class SleepBlockersTest(unittest.TestCase):
         self.tree = self.tmp / "tree.json"
         self.comms = self.tmp / "comms"
         self.comms.write_text("")
+        self.streams = self.tmp / "streams.json"
+        self.streams.write_text("[]")
+        self.inhibiting = self.tmp / "inhibiting"
         # a process standing in for a systemd-inhibit holding a lock
         self.holder = subprocess.Popen(["sleep", "60"])
         self.addCleanup(self.holder.kill)
@@ -46,6 +49,9 @@ class SleepBlockersTest(unittest.TestCase):
             f"""if [ "$1" = -t ]; then cat "{self.tree}"
 else echo "swaymsg $*" >> "{self.log}"; fi""",
         )
+        self.stub("pw-dump", f'cat "{self.streams}"')
+        # wayland-pipewire-idle-inhibit runs while this file exists
+        self.stub("pgrep", f'[ -e "{self.inhibiting}" ]')
         # ps -o comm= -p PID prints the comm listed for PID, or nothing
         self.stub(
             "ps", f'awk -v p="${{@: -1}}" \'$1 == p {{ print $2 }}\' "{self.comms}"'
@@ -102,6 +108,24 @@ fi""",
             "idle_inhibitors": {"user": "fullscreen", "application": application},
         }
 
+    def play(self, *streams):
+        """Audio streams as pw-dump lists them: (id, props, state)."""
+        self.streams.write_text(
+            json.dumps(
+                [
+                    {
+                        "id": node_id,
+                        "type": "PipeWire:Interface:Node",
+                        "info": {
+                            "state": state,
+                            "props": {"media.class": "Stream/Output/Audio", **props},
+                        },
+                    }
+                    for node_id, props, state in streams
+                ]
+            )
+        )
+
     def agent_lock(self):
         pid = self.holder.pid
         self.comms.write_text(f"{pid} systemd-inhibit\n")
@@ -152,6 +176,39 @@ fi""",
                 "Click to disallow one",
             ],
         )
+
+    def test_playing_audio_shows_while_the_audio_inhibitor_runs(self):
+        self.play(
+            (64, {"node.name": "jot"}, "running"),
+            (98, {"application.name": "PipeWire ALSA [cliamp]"}, "running"),
+            (99, {"application.name": "Zen"}, "idle"),
+        )
+        self.assertEqual(self.status(), {"text": ""})
+        self.inhibiting.touch()
+        self.assertEqual(
+            self.status()["tooltip"].splitlines(),
+            ["Blocking sleep:", "audio: jot", "audio: cliamp", "Click to disallow one"],
+        )
+
+    def test_audio_the_inhibitor_ignores_is_left_out(self):
+        self.inhibiting.touch()
+        config = self.tmp / ".config/wayland-pipewire-idle-inhibit/config.toml"
+        config.parent.mkdir(parents=True)
+        config.write_text('[[node_blacklist]]\napp_name = "cliamp"\n')
+        self.play(
+            (64, {"node.name": "jot"}, "running"),
+            (98, {"application.name": "PipeWire ALSA [cliamp]"}, "running"),
+        )
+        self.assertIn("audio: jot", self.status()["tooltip"])
+        self.assertNotIn("cliamp", self.status()["tooltip"])
+
+    def test_audio_cant_be_disallowed(self):
+        self.inhibiting.touch()
+        self.play((64, {"node.name": "jot"}, "running"))
+        self.run_script(answers=("jot",))
+        calls = self.calls()
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(calls[0].startswith("notify-send Can't disallow jot"))
 
     def test_disallowing_a_systemd_inhibit_lock_ends_it(self):
         self.set_blockers([self.agent_lock()], [])

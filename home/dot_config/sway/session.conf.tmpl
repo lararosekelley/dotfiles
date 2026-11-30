@@ -30,6 +30,10 @@ exec gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark
 # notification, and a tray icon to unmount them while any are mounted
 exec wait-for-tray udiskie --automount --notify --smart-tray --appindicator
 
+# keep the machine from suspending while cliamp plays, which the audio idle
+# inhibitor in config ignores (script in ~/.bin)
+exec music-awake
+
 # warn when a laptop's battery runs low (script in ~/.bin; it exits at once
 # without a battery)
 exec low-battery

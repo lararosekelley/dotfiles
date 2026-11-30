@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+
+# Keep the machine from suspending while a music player plays. The audio idle
+# inhibitor ignores cliamp, which keeps its stream open while paused, so this
+# follows the player's status over MPRIS instead and holds a logind sleep lock
+# only while it reports Playing. The screen still locks and blanks as usual.
+#
+# Usage: music-awake [PLAYER]
+#
+#   PLAYER  the MPRIS name to follow, cliamp by default
+
+set -uo pipefail
+
+player=${1:-cliamp}
+lock=
+
+release() {
+  if [ -n "$lock" ]; then
+    # systemd-inhibit holds the lock while its command runs, so both go
+    pkill -TERM -P "$lock" 2> /dev/null
+    kill -TERM "$lock" 2> /dev/null
+    wait "$lock" 2> /dev/null
+  fi
+  lock=
+}
+trap 'release; exit 0' INT TERM
+
+# playerctl prints the status on each change, and an empty line when the player
+# quits; it keeps waiting while no such player runs
+while read -r status; do
+  if [ "$status" = Playing ]; then
+    # also take it again if sleep-blockers ended it
+    if [ -z "$lock" ] || ! kill -0 "$lock" 2> /dev/null; then
+      systemd-inhibit --what=sleep --mode=block --who="$player" \
+        --why="Playing music" sleep infinity &
+      lock=$!
+    fi
+  else
+    release
+  fi
+done < <(playerctl --player="$player" --follow status 2> /dev/null)
+release

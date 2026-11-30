@@ -99,6 +99,10 @@ input type:keyboard {
 # are in ~/.config/swayidle/config, and swaylock's look in its own config
 exec swayidle -w
 
+# don't go idle while audio is playing, such as a call; apps under XWayland,
+# like Zoom, can't ask sway to stay awake themselves
+exec wayland-pipewire-idle-inhibit
+
 # keybindings
 #
 # - stick to defaults where they make sense
@@ -156,6 +160,9 @@ bindsym $mod+n exec dnd
 # browse notifications, showing and dismissed, and copy one's text (script in
 # ~/.bin)
 bindsym $mod+Ctrl+n exec notifications
+
+# list what's keeping the machine awake, and disallow one (script in ~/.bin)
+bindsym $mod+Ctrl+s exec sleep-blockers
 
 # toggle the night light, which the session starts at login (script in ~/.bin)
 bindsym $mod+Shift+n exec night-light toggle
