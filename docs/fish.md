@@ -11,10 +11,10 @@ Both shells read one copy of each of these:
 - Environment variables: `.exports` and the private `~/.environment`. Each
   interactive or login fish session sources them in bash and copies the
   resulting environment, `PATH` included (`conf.d/bash.fish`).
-- Aliases: `.aliases`. fish turns each one into an abbreviation
-  (`conf.d/abbreviations.fish`), so values must work in both shells. Names fish
-  already defines, such as `path`, `ls`, and `grep`, are skipped. Bash-only
-  aliases live in `.bashrc`.
+- Aliases: `.aliases` and `~/.environment`. fish turns each one into an
+  abbreviation (`conf.d/abbreviations.fish`), so values must work in both
+  shells. Names fish already defines, such as `path`, `ls`, and `grep`, are
+  skipped. Bash-only aliases live in `.bashrc`.
 - Commands: scripts in `~/.bin`, such as `update`, `mux`, `serve`, `sub`,
   `loop`, `ai`, and `aws-env`.
 
