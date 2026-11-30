@@ -207,13 +207,16 @@ if $wide; then
   open shell-below
   swaymsg -q '[app_id="startup-nvim"] resize set width 66 ppt'
 
+  # sway can map these apps' windows on workspace 1 instead of the focused one,
+  # so each is moved to workspace 3 before anything is opened beside it
   swaymsg -q workspace number 3
   jot=
   launch Jot org.callieapp.Jot && jot=$launched_id \
-    && swaymsg -q "[con_id=$jot] focus, splith"
+    && swaymsg -q "[con_id=$jot] move container to workspace number 3, focus, splith"
   launch Thunderbird net.thunderbird.Thunderbird \
-    && swaymsg -q "[con_id=$launched_id] focus, splitv"
-  launch Slack com.slack.Slack
+    && swaymsg -q "[con_id=$launched_id] move container to workspace number 3, focus, splitv"
+  launch Slack com.slack.Slack \
+    && swaymsg -q "[con_id=$launched_id] move container to workspace number 3"
   [ -n "$jot" ] && swaymsg -q "[con_id=$jot] resize set width 50 ppt"
 else
   swaymsg -q workspace number 3
