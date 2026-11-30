@@ -197,11 +197,16 @@ loads Callie's colors into the console's 16 color slots first, and `callie.ini`
 words the key hints and labels.
 
 `scripts/setup/login-screen`, which `chezmoi apply` runs, installs Ly, installs
-the theme into `/etc/ly` (keeping the packaged config as `config.ini.orig`), and
-enables `ly@tty2` in place of the current display manager, such as SDDM, from
-the next boot. It asks before each step, since each needs `sudo`. To preview Ly
-before rebooting, start a second one on another console, switch to it with
-Ctrl+Alt+F3 and back with Ctrl+Alt+F2 (or F1 under SDDM), then stop it:
+the theme into `/etc/ly` (keeping the packaged config as `config.ini.orig`),
+replaces Ly's PAM file with `system/ly/pam` (keeping the packaged one as
+`/etc/pam.d/ly.orig`), and enables `ly@tty2` in place of the current display
+manager, such as SDDM, from the next boot. It asks before each step, since each
+needs `sudo`. `system/ly/pam` makes the session a regular user session rather
+than a greeter, and checks a typed password before the fingerprint reader, so
+the password unlocks KWallet; Enter on an empty field waits for a finger, which
+logs in with the wallet locked. To preview Ly before rebooting, start a second
+one on another console, switch to it with Ctrl+Alt+F3 and back with Ctrl+Alt+F2
+(or F1 under SDDM), then stop it:
 
 ```bash
 sudo systemctl start ly@tty3

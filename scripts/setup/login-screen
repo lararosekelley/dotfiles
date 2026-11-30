@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 #
 # Make Ly the login screen, themed in Callie, on Arch machines and the desktop.
-# Installs Ly, installs the theme in system/ly into /etc/ly, and enables
-# ly@tty2 in place of the current display manager from the next boot. Each step
-# needs sudo, so each is asked first (or done with --yes); nothing is started or
+# Installs Ly, installs the theme and PAM file in system/ly, and enables ly@tty2
+# in place of the current display manager from the next boot. Each step needs
+# sudo, so each is asked first (or done with --yes); nothing is started or
 # stopped in the running session.
 #
-# The packaged config.ini is kept once as config.ini.orig. A file in /etc/ly
-# that is neither the packaged one nor any version of the repo's is left alone
-# with a warning, so local edits survive.
+# The packaged config.ini and PAM file are kept once as config.ini.orig and
+# ly.orig. An installed file that is neither the packaged one nor any version of
+# the repo's is left alone with a warning, so local edits survive.
 #
 # chezmoi runs this on apply (see home/run_onchange_after_65-login-screen.sh.tmpl);
 # it is also safe to run by hand.
 #
 # Usage: scripts/setup/login-screen [--yes] [--dry-run]
 #
-# SETUP_LY_ETC and SETUP_LY_SOURCE point at another /etc/ly and system/ly, for
-# tests.
+# SETUP_LY_ETC, SETUP_LY_SOURCE, and SETUP_LY_PAM point at another /etc/ly,
+# system/ly, and /etc/pam.d/ly, for tests.
 
 set -uo pipefail
 
@@ -30,6 +30,7 @@ parse_args "$@"
 
 etc=${SETUP_LY_ETC:-/etc/ly}
 source=${SETUP_LY_SOURCE:-$here/../../system/ly}
+pam=${SETUP_LY_PAM:-/etc/pam.d/ly}
 distro=$(detect_distro)
 machine=$(detect_machine)
 
@@ -71,40 +72,40 @@ config=config.ini
 [ "$(printf '1.5\n%s\n' "${version:-1.5}" | sort -V | head -n 1)" = 1.5 ] \
   && config='config-1.5.ini'
 
-# install the theme: repo file, destination, mode
+# install the theme and PAM file. Each is: the repo file, its destination, its
+# mode, the repo files whose past versions it may replace, and whether the
+# destination is a packaged file to keep a copy of
 files=(
-  "$config $etc/config.ini 644"
-  "callie-colors.sh $etc/callie-colors.sh 755"
-  "callie.ini $etc/lang/callie.ini 644"
+  "$config $etc/config.ini 644 config.ini,config-1.5.ini packaged"
+  "callie-colors.sh $etc/callie-colors.sh 755 callie-colors.sh -"
+  "callie.ini $etc/lang/callie.ini 644 callie.ini -"
+  "pam $pam 644 pam packaged"
 )
 pending=()
-backup=false
 for entry in "${files[@]}"; do
-  read -r name dest mode <<< "$entry"
+  read -r name dest mode history packaged <<< "$entry"
+  IFS=, read -ra names <<< "$history"
   if cmp -s "$source/$name" "$dest"; then
     say "present: $dest"
-  elif [ "$name" = "$config" ] && [ ! -e "$etc/config.ini.orig" ]; then
-    backup=true
-    pending+=("$entry")
-  elif [ ! -e "$dest" ] || from_repo "$dest" "$name" \
-    || { [ "$name" = "$config" ] && from_repo "$dest" config.ini config-1.5.ini; } \
-    || { [ "$name" = "$config" ] && cmp -s "$dest" "$etc/config.ini.orig"; }; then
+  elif [ ! -e "$dest" ] || from_repo "$dest" "${names[@]}" \
+    || { [ "$packaged" = packaged ] \
+      && { [ ! -e "$dest.orig" ] || cmp -s "$dest" "$dest.orig"; }; }; then
     pending+=("$entry")
   else
     warn "$dest has changes of its own; left alone (compare it with system/ly/$name)"
   fi
 done
 if [ ${#pending[@]} -gt 0 ]; then
-  if confirm "Install Ly's Callie theme into $etc with sudo?"; then
-    if $backup && [ -e "$etc/config.ini" ]; then
-      run sudo cp -p "$etc/config.ini" "$etc/config.ini.orig"
-    fi
+  if confirm "Install Ly's Callie theme and PAM file with sudo?"; then
     for entry in "${pending[@]}"; do
-      read -r name dest mode <<< "$entry"
+      read -r name dest mode history packaged <<< "$entry"
+      if [ "$packaged" = packaged ] && [ -e "$dest" ] && [ ! -e "$dest.orig" ]; then
+        run sudo cp -p "$dest" "$dest.orig"
+      fi
       run sudo install -D -m "$mode" "$source/$name" "$dest"
     done
   else
-    warn "Ly's theme not installed (no terminal, or declined)"
+    warn "Ly's theme and PAM file not installed (no terminal, or declined)"
   fi
 fi
 

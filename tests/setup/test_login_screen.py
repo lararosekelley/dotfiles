@@ -8,7 +8,7 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts/setup/login-screen"
-THEME = ("config.ini", "config-1.5.ini", "callie-colors.sh", "callie.ini")
+THEME = ("config.ini", "config-1.5.ini", "callie-colors.sh", "callie.ini", "pam")
 TOOLS = (
     "bash",
     "env",
@@ -20,12 +20,22 @@ TOOLS = (
     "sort",
     "head",
     "cp",
+    "sed",
+    "mktemp",
+    "rm",
     "install",
     "mkdir",
     "chmod",
     "mv",
     "cat",
 )
+
+# Ly's packaged PAM file, in part
+PAM = """\
+auth       include      login
+-session   optional     pam_systemd.so       class=greeter
+session    include      login
+"""
 
 # A unit is enabled when its name is in the state file; `enable` adds to it and
 # `disable` takes it out. sddm is the display manager until it is disabled.
@@ -64,6 +74,8 @@ class LoginScreenTest(unittest.TestCase):
         self.state = self.tmp / "enabled"
         self.state.write_text("sddm.service\n")
         self.etc = self.tmp / "etc-ly"
+        self.pam = self.tmp / "pam-ly"
+        self.pam.write_text(PAM)
         # the theme in a repo of its own, with one older config committed first
         self.source = self.tmp / "theme"
         self.source.mkdir()
@@ -120,6 +132,7 @@ class LoginScreenTest(unittest.TestCase):
             "SETUP_OS_RELEASE": str(os_release),
             "SETUP_LY_ETC": str(self.etc),
             "SETUP_LY_SOURCE": str(self.source),
+            "SETUP_LY_PAM": str(self.pam),
             "LY_VERSION": ly,
         }
         return subprocess.run(
@@ -142,7 +155,7 @@ class LoginScreenTest(unittest.TestCase):
         self.assertEqual(self.sudo()[0], "sudo dnf install -y ly")
         self.assertEqual((self.etc / "config.ini.orig").read_text(), "packaged\n")
         for name, dest in zip(
-            THEME[1:], ("config.ini", "callie-colors.sh", "lang/callie.ini")
+            THEME[1:4], ("config.ini", "callie-colors.sh", "lang/callie.ini")
         ):
             self.assertEqual(
                 (self.etc / dest).read_text(), (self.source / name).read_text()
@@ -150,6 +163,20 @@ class LoginScreenTest(unittest.TestCase):
         self.assertTrue((self.etc / "callie-colors.sh").stat().st_mode & 0o111)
         self.assertEqual(self.enabled(), ["ly@tty2.service"])
         self.assertIn("sudo systemctl disable sddm.service", self.sudo())
+
+    def test_the_pam_file_is_replaced_and_the_packaged_one_kept(self):
+        result = self.run_script("--yes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.pam.read_text(), (self.source / "pam").read_text())
+        self.assertEqual(Path(f"{self.pam}.orig").read_text(), PAM)
+
+    def test_a_locally_edited_pam_file_is_left_alone(self):
+        self.run_script("--yes")
+        self.pam.write_text("my own rules\n")
+        result = self.run_script("--yes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("pam-ly has changes of its own; left alone", result.stderr)
+        self.assertEqual(self.pam.read_text(), "my own rules\n")
 
     def test_a_second_run_changes_nothing(self):
         self.run_script("--yes")
@@ -216,6 +243,7 @@ class LoginScreenTest(unittest.TestCase):
         self.assertIn("would run: sudo systemctl enable ly@tty2.service", result.stdout)
         self.assertEqual(self.sudo(), [])
         self.assertFalse(self.etc.exists())
+        self.assertEqual(self.pam.read_text(), PAM)
         self.assertEqual(self.enabled(), ["sddm.service"])
 
     def test_arch_installs_with_pacman(self):

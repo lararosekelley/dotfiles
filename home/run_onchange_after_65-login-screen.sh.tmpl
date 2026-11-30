@@ -7,4 +7,5 @@
 # {{ include (joinPath .chezmoi.workingTree "system/ly/config-1.5.ini") | sha256sum }}
 # {{ include (joinPath .chezmoi.workingTree "system/ly/callie-colors.sh") | sha256sum }}
 # {{ include (joinPath .chezmoi.workingTree "system/ly/callie.ini") | sha256sum }}
+# {{ include (joinPath .chezmoi.workingTree "system/ly/pam") | sha256sum }}
 SETUP_MACHINE={{ get . "machine" | quote }} exec {{ joinPath .chezmoi.workingTree "scripts/setup/login-screen" | quote }}
