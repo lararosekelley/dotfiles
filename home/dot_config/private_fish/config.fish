@@ -37,7 +37,13 @@ end
 
 # zoxide: z and zi (abbreviated j and ji) jump to visited directories
 
-command -q zoxide; and zoxide init fish | source
+# zoxide 0.9.8 reads fish's cd from $__fish_data_dir/functions/cd.fish, which
+# fish 4.9 builds into itself instead; copying it first skips that read. Drop
+# the copy once Fedora's stable repos ship zoxide 0.9.9, which fixes this.
+if command -q zoxide
+    functions --copy cd __zoxide_cd_internal
+    zoxide init fish | source
+end
 
 # vi mode, with a blinking bar in insert mode and a block otherwise
 
