@@ -27,7 +27,11 @@
     "cpu",
     "gpu",
     "memory",
-    "disk",
+    // omit file format from hard drive display
+    {
+      "type": "disk",
+      "format": "{size-used} / {size-total} ({size-percentage})",
+    },
     // charge and time left, without the charging status
     {
       "type": "battery",
