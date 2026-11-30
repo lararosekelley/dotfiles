@@ -10,13 +10,17 @@
 # ly.orig. An installed file that is neither the packaged one nor any version of
 # the repo's is left alone with a warning, so local edits survive.
 #
+# On the desktop, the console only takes its full size once something draws on
+# the visible one, after Ly has laid out its screen, so the kernel gets
+# fbcon=nodefer to size it as soon as the graphics driver loads.
+#
 # chezmoi runs this on apply (see home/run_onchange_after_65-login-screen.sh.tmpl);
 # it is also safe to run by hand.
 #
 # Usage: scripts/setup/login-screen [--yes] [--dry-run]
 #
-# SETUP_LY_ETC, SETUP_LY_SOURCE, and SETUP_LY_PAM point at another /etc/ly,
-# system/ly, and /etc/pam.d/ly, for tests.
+# SETUP_LY_ETC, SETUP_LY_SOURCE, SETUP_LY_PAM, and SETUP_CMDLINE point at
+# another /etc/ly, system/ly, /etc/pam.d/ly, and /proc/cmdline, for tests.
 
 set -uo pipefail
 
@@ -31,6 +35,7 @@ parse_args "$@"
 etc=${SETUP_LY_ETC:-/etc/ly}
 source=${SETUP_LY_SOURCE:-$here/../../system/ly}
 pam=${SETUP_LY_PAM:-/etc/pam.d/ly}
+cmdline=${SETUP_CMDLINE:-/proc/cmdline}
 distro=$(detect_distro)
 machine=$(detect_machine)
 
@@ -106,6 +111,18 @@ if [ ${#pending[@]} -gt 0 ]; then
     done
   else
     warn "Ly's theme and PAM file not installed (no terminal, or declined)"
+  fi
+fi
+
+# size the console before Ly starts; grubby adds the option only once
+if [ "$machine" = desktop ] && [ "$distro" = fedora ]; then
+  if grep -qw fbcon=nodefer "$cmdline" 2> /dev/null; then
+    say "present: fbcon=nodefer"
+  elif confirm "Add fbcon=nodefer to the kernel's options with sudo?"; then
+    run sudo grubby --update-kernel=ALL --args=fbcon=nodefer \
+      && say "fbcon=nodefer takes effect at the next boot"
+  else
+    warn "fbcon=nodefer not added (no terminal, or declined)"
   fi
 fi
 

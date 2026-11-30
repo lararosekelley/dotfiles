@@ -76,6 +76,8 @@ class LoginScreenTest(unittest.TestCase):
         self.etc = self.tmp / "etc-ly"
         self.pam = self.tmp / "pam-ly"
         self.pam.write_text(PAM)
+        self.cmdline = self.tmp / "cmdline"
+        self.cmdline.write_text("ro rhgb quiet\n")
         # the theme in a repo of its own, with one older config committed first
         self.source = self.tmp / "theme"
         self.source.mkdir()
@@ -96,6 +98,8 @@ class LoginScreenTest(unittest.TestCase):
         self.stub("systemctl", SYSTEMCTL.format(state=self.state))
         self.stub("dnf", DNF.format(bin=self.bin, etc=self.etc))
         self.stub("pacman", DNF.format(bin=self.bin, etc=self.etc))
+        # the option shows in the kernel's command line as if after a reboot
+        self.stub("grubby", f'echo "ro rhgb quiet fbcon=nodefer" > "{self.cmdline}"')
 
     def git(self, *args):
         subprocess.run(
@@ -133,6 +137,7 @@ class LoginScreenTest(unittest.TestCase):
             "SETUP_LY_ETC": str(self.etc),
             "SETUP_LY_SOURCE": str(self.source),
             "SETUP_LY_PAM": str(self.pam),
+            "SETUP_CMDLINE": str(self.cmdline),
             "LY_VERSION": ly,
         }
         return subprocess.run(
@@ -177,6 +182,23 @@ class LoginScreenTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("pam-ly has changes of its own; left alone", result.stderr)
         self.assertEqual(self.pam.read_text(), "my own rules\n")
+
+    def test_the_desktop_gets_fbcon_nodefer(self):
+        result = self.run_script("--yes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "sudo grubby --update-kernel=ALL --args=fbcon=nodefer", self.sudo()
+        )
+
+    def test_fbcon_nodefer_already_set_is_left_alone(self):
+        self.cmdline.write_text("ro quiet fbcon=nodefer\n")
+        result = self.run_script("--yes")
+        self.assertIn("present: fbcon=nodefer", result.stdout)
+        self.assertFalse([c for c in self.sudo() if "grubby" in c])
+
+    def test_arch_machines_keep_the_kernel_options(self):
+        self.run_script("--yes", machine="framework", distro="arch")
+        self.assertFalse([c for c in self.sudo() if "grubby" in c])
 
     def test_a_second_run_changes_nothing(self):
         self.run_script("--yes")

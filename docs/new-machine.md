@@ -204,9 +204,11 @@ manager, such as SDDM, from the next boot. It asks before each step, since each
 needs `sudo`. `system/ly/pam` makes the session a regular user session rather
 than a greeter, and checks a typed password before the fingerprint reader, so
 the password unlocks KWallet; Enter on an empty field waits for a finger, which
-logs in with the wallet locked. To preview Ly before rebooting, start a second
-one on another console, switch to it with Ctrl+Alt+F3 and back with Ctrl+Alt+F2
-(or F1 under SDDM), then stop it:
+logs in with the wallet locked. On the desktop it also adds `fbcon=nodefer` to
+the kernel's options, so the console takes its full size before Ly starts;
+otherwise Ly lays out its screen for a smaller console and comes out off-center.
+To preview Ly before rebooting, start a second one on another console, switch to
+it with Ctrl+Alt+F3 and back with Ctrl+Alt+F2 (or F1 under SDDM), then stop it:
 
 ```bash
 sudo systemctl start ly@tty3
