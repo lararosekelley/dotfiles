@@ -37,6 +37,12 @@
   # unstage
   unstage = restore --staged .
 
+  # what will be deleted via `clean`
+  untracked = clean -n -d
+
+  # delete untracked changes
+  scrub = clean -f -d
+
   # show line count changes in last commit
   changed-lines = diff --stat HEAD^ HEAD
 
