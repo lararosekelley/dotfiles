@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Hardware sensors for waybar: CPU and GPU temperatures in the bar, and
-everything else the kernel's hwmon drivers report (cooling, fans, drives) in
-the tooltip.
+"""Hardware sensors for waybar
 
-Chips are found by driver name, never by their hwmonN number, which can change
-from one boot to the next. A chip this doesn't know is left out, so the same
-script works on every machine. The desktop's board fans and SATA drive need the
-nct6683 and drivetemp drivers loaded (see docs/new-machine.md).
+CPU and GPU temperatures are displayed in the bar itself.
+
+All other details are reported by hwmon (cooling, fans, drives) in
+the tooltip shown on over.
+
+Notes:
+- Do not find chips by hwmonN number, as it changes on boot. Use driver name.
+- See docs/new-machine.md for known machine-specific needs.
 
 Usage: hardware [status]
 """
@@ -22,7 +24,7 @@ ROOT = Path(os.environ.get("HWMON_ROOT", "/sys/class/hwmon"))
 CPU_ICON = "\U000f0ee0"  # nf-md-cpu_64_bit
 GPU_ICON = "\U000f08ae"  # nf-md-expansion_card
 
-# (warm, hot) in degrees C: past warm the pill turns yellow, past hot red
+# (warm, hot) in celsius
 CPU_LIMITS = (85, 90)
 GPU_LIMITS = (95, 105)
 DRIVE_LIMITS = (60, 70)
@@ -35,32 +37,41 @@ class Chip:
         self.name = read(path / "name") or ""
 
     def sensors(self, kind):
-        """(number, label, value) for each kind (temp, fan, power) input,
-        temperatures in degrees C and power in watts."""
+        """(number, label, value) for each kind (temp, fan, power),
+        in celsius and watts"""
         found = []
+
         for path in sorted(self.path.glob(f"{kind}*_input")) + sorted(
             self.path.glob(f"{kind}*_average")
         ):
             stem, _, _ = path.name.rpartition("_")
             number = stem[len(kind) :]
+
             if not number.isdigit():
                 continue
+
             raw = read(path)
+
             if raw is None or not raw.lstrip("-").isdigit():
                 continue
+
             value = int(raw)
+
             if kind == "temp":
                 value /= 1000
             elif kind == "power":
                 value /= 1_000_000
+
             label = read(self.path / f"{stem}_label") or ""
             found.append((int(number), label, value))
+
         return sorted(found)
 
     def temp(self, label):
         for _, name, value in self.sensors("temp"):
             if name == label:
                 return value
+
         return None
 
     def model(self):
@@ -76,10 +87,12 @@ def read(path):
 
 def chips():
     found = []
+
     for path in sorted(ROOT.glob("hwmon*"), key=lambda p: p.name):
         chip = Chip(path)
         if chip.name:
             found.append(chip)
+
     return found
 
 
@@ -94,11 +107,12 @@ def rpm(values):
 def level(value, limits):
     if value is None:
         return 0
+
     return 2 if value >= limits[1] else 1 if value >= limits[0] else 0
 
 
 def status():
-    # (label, value) rows for the tooltip, in groups shown in this order
+    # (label, value) rows
     groups = {"cpu": [], "gpu": [], "cooling": [], "drives": []}
     worst = 0
     cpu = gpu = None
@@ -106,8 +120,10 @@ def status():
     for chip in chips():
         if chip.name in ("k10temp", "zenpower"):
             main = chip.temp("Tctl") or chip.temp("Tdie")
+
             if main is None or cpu is not None:
                 continue
+
             cpu = main
             dies = [
                 f"CCD{label[4:]} {degrees(value)}"
@@ -117,45 +133,58 @@ def status():
             groups["cpu"].append(("CPU", with_details(main, dies)))
         elif chip.name == "coretemp":
             main = chip.temp("Package id 0")
+
             if main is None or cpu is not None:
                 continue
+
             cpu = main
             groups["cpu"].append(("CPU", degrees(main)))
         elif chip.name == "amdgpu":
             junction = chip.temp("junction")
             edge = chip.temp("edge")
+
             if junction is None:
                 # an integrated GPU, which shares the CPU's cooling
                 continue
+
             gpu = junction if gpu is None else max(gpu, junction)
             extra = [f"edge {degrees(edge)}"] if edge is not None else []
             memory = chip.temp("mem")
+
             if memory is not None:
                 extra.append(f"memory {degrees(memory)}")
+
             groups["gpu"].append(("GPU", with_details(junction, extra)))
             fans = [v for _, _, v in chip.sensors("fan")]
+
             if fans:
                 groups["gpu"].append(
                     ("GPU fan", rpm(fans) if any(fans) else "stopped (idle)")
                 )
+
             power = chip.sensors("power")
             if power:
                 groups["gpu"].append(("GPU power", f"{power[0][2]:.0f} W"))
         elif chip.name.startswith(("z53", "kraken")):
             coolant = chip.temp("Coolant temp")
+
             if coolant is not None:
                 worst = max(worst, level(coolant, COOLANT_LIMITS))
                 groups["cooling"].append(("Coolant", degrees(coolant)))
+
             for _, label, value in chip.sensors("fan"):
                 name = "Pump" if "pump" in label.lower() else "Radiator fans"
                 groups["cooling"].append((name, rpm([value])))
         elif chip.name in ("nvme", "drivetemp"):
             value = chip.temp("Composite") if chip.name == "nvme" else None
+
             if value is None:
                 temps = chip.sensors("temp")
                 value = temps[0][2] if temps else None
+
             if value is None:
                 continue
+
             worst = max(worst, level(value, DRIVE_LIMITS))
             groups["drives"].append((chip.model() or chip.name, degrees(value)))
         else:
@@ -167,10 +196,12 @@ def status():
 
     worst = max(worst, level(cpu, CPU_LIMITS), level(gpu, GPU_LIMITS))
     text = []
+
     if cpu is not None:
         text.append(f"{CPU_ICON} {cpu:.0f}°")
     if gpu is not None:
         text.append(f"{GPU_ICON} {gpu:.0f}°")
+
     rows = [row for group in groups.values() for row in group]
     width = max((len(label) for label, _ in rows), default=0)
     tooltip = "\n\n".join(
@@ -181,6 +212,7 @@ def status():
         for group in groups.values()
         if group
     )
+
     return {
         "text": "  ".join(text) or ("\U000f050f" if rows else ""),
         "tooltip": f"<tt>{tooltip}</tt>" if rows else "No sensors found",
@@ -191,6 +223,7 @@ def status():
 def with_details(value, details):
     if not details:
         return degrees(value)
+
     return f"{degrees(value)} ({', '.join(details)})"
 
 
@@ -209,14 +242,17 @@ def fan_owner(name):
 
 def main():
     args = sys.argv[1:]
+
     if args and args[0] in ("-h", "--help"):
         print(__doc__.strip())
         return 0
     if args and args != ["status"]:
         print(f"unknown argument: {args[0]}", file=sys.stderr)
         return 2
+
     sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(status(), ensure_ascii=False))
+
     return 0
 
 
