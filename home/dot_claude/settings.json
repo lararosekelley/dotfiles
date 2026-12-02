@@ -5,9 +5,7 @@
     "sessionUrl": false
   },
   "permissions": {
-    "allow": [
-      "mcp__codegraph__*"
-    ]
+    "allow": ["mcp__codegraph__*"]
   },
   "model": "opus",
   "hooks": {
@@ -382,5 +380,6 @@
   "theme": "custom:callie",
   "editorMode": "vim",
   "preferredNotifChannel": "notifications_disabled",
-  "idleCompaction": false
+  "idleCompaction": false,
+  "awaySummaryEnabled": false
 }
