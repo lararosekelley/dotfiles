@@ -164,8 +164,8 @@ auth  sufficient  pam_fprintd.so
 - `/etc/pam.d/sudo`, for `sudo`.
 - `/etc/pam.d/polkit-1`, for apps that ask for your password. Arch ships it as
   `/usr/lib/pam.d/polkit-1`; copy that to `/etc/pam.d` first.
-- `/etc/pam.d/login`, after its `pam_nologin` line. ly's file (CachyOS's login
-  screen, `ly@tty2`) includes it, so this covers ly and a text console.
+- `/etc/pam.d/login`, after its `pam_nologin` line, for a text console. Ly's
+  file doesn't use it for logging in, so Ly still asks for the password.
 
 Add it to those files rather than `system-auth`, which every service shares. A
 fingerprint login doesn't unlock the keyring, which needs the password.
@@ -202,10 +202,10 @@ replaces Ly's PAM file with `system/ly/pam` (keeping the packaged one as
 `/etc/pam.d/ly.orig`), and enables `ly@tty2` in place of the current display
 manager, such as SDDM, from the next boot. It asks before each step, since each
 needs `sudo`. `system/ly/pam` makes the session a regular user session rather
-than a greeter, and checks a typed password before the fingerprint reader, so
-the password unlocks KWallet; Enter on an empty field waits for a finger, which
-logs in with the wallet locked. On the desktop it also adds `fbcon=nodefer` to
-the kernel's options, so the console takes its full size before Ly starts;
+than a greeter, and accepts only the password, not a fingerprint, so logging
+in always unlocks KWallet and the GNOME keyring. On the desktop it also adds
+`fbcon=nodefer` to the kernel's options, so the console takes its full size
+before Ly starts;
 otherwise Ly lays out its screen for a smaller console and comes out off-center.
 To preview Ly before rebooting, start a second one on another console, switch to
 it with Ctrl+Alt+F3 and back with Ctrl+Alt+F2 (or F1 under SDDM), then stop it:

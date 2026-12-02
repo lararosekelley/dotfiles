@@ -2,17 +2,13 @@
 # Ly's PAM file, installed as /etc/pam.d/ly by scripts/setup/login-screen.
 # Ly's own opens the logged-in session with class=greeter, and through login it
 # asks for a fingerprint first, so a typed password never reaches pam_kwallet5.
-# Here a typed password is checked first and unlocks KWallet; Enter on an empty
-# field waits for a fingerprint, which logs in without unlocking it.
+# Here only a password logs in, so the first login always unlocks KWallet and
+# the GNOME keyring rather than leaving apps to create a new one.
 # pam_kwallet5 needs force_run, since the session is still a console one when it
-# runs. Machines without fprintd or a keyring skip those lines.
+# runs. Machines without a keyring skip those lines.
 
 auth       required     pam_env.so
-auth       [success=2 default=ignore]  pam_unix.so
--auth      [success=1 default=ignore]  pam_fprintd.so timeout=15
-auth       requisite    pam_deny.so
-# a jump counts as neither success nor failure, so this grants the login
-auth       required     pam_permit.so
+auth       required     pam_unix.so
 -auth      optional     pam_gnome_keyring.so
 -auth      optional     pam_kwallet5.so force_run
 
