@@ -230,6 +230,7 @@ Plasma, where sway's keys don't apply, send from a terminal with `clip-send`.
 - `Shift+Print`: the focused display.
 - `$mod+Print`: click a window.
 - `$mod+Shift+Print`: drag a region, then annotate it in [swappy](https://github.com/jtheoof/swappy) before it's saved.
+- F4 on the YUNZII B75 PRO keyboard, which has no Print key: drag a region.
 
 ## Screen recording
 
@@ -308,3 +309,11 @@ types to, and F4 to F8 send Windows shortcuts rather than F-keys, so
 opens yazi; F7 opens the emoji picker; and F8 takes a screenshot of a dragged
 region. F6 sends Super+H, the same keys as `$mod+h`, so it can't do anything
 else. F9 to F12 are the media keys.
+
+The YUNZII B75 PRO keyboard runs in macOS mode (Fn+S; Fn+A is Windows mode),
+where its top row sends brightness and media keys and Fn+F1 to F12 send the
+F-keys. Its F10 to F12 send the same volume keys as its knob, down to the
+scancode, so they can't be told apart. It has no Print key, and its F3 sends
+Ctrl+Up and its F4 a key with no name, so the sway config binds those two for
+this keyboard alone, by its input identifier: F3 opens yazi and F4 takes a
+screenshot of a dragged region.

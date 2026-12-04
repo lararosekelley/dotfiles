@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
 # Searchable list of sway's key bindings and touchpad gestures, read from the
-# sway config each time it opens so it always matches: every bindsym and
-# bindgesture, with the comment above it and its command, in rofi. Included files are read in place, so machine.conf can
+# sway config each time it opens so it always matches: every bindsym, bindcode,
+# and bindgesture, with the comment above it and its command, in rofi. Included files are read in place, so machine.conf can
 # change $mod first; globbed includes (the distro's config.d) are skipped.
 #
 # Usage: sway-keys [--print]
@@ -143,11 +143,12 @@ list=$(awk -v home="$HOME" -v markup="$markup" '
         continue
       }
       if (line == "}") { mode = ""; continue }
-      if (line ~ /^bind(sym|gesture)[ \t]/) {
+      if (line ~ /^bind(sym|code|gesture)[ \t]/) {
         n = split(line, words, /[ \t]+/)
         i = 2
         while (i <= n && words[i] ~ /^--/) i++
         if (line ~ /^bindgesture/) key = gesture(words[i])
+        else if (line ~ /^bindcode/) key = "keycode " words[i]
         else key = pretty(expand(words[i]))
         command = trim(substr(line, index(line, words[i]) + length(words[i])))
         command = expand(command)

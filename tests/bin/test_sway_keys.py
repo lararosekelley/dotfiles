@@ -104,6 +104,14 @@ class SwayKeysTest(unittest.TestCase):
         keys = [line.split()[0] for line in self.lines()]
         self.assertEqual(keys, ["Alt+=", "Alt+-", "Alt+|"])
 
+    def test_keycode_bindings_are_listed_by_their_code(self):
+        (self.tmp / "config").write_text(
+            "# screenshot\nbindcode --input-device=1:2:Board 248 exec screenshot\n"
+        )
+        self.assertEqual(
+            self.lines(), [f"{'keycode 248':<24} screenshot  (screenshot)"]
+        )
+
     def test_the_menu_escapes_markup(self):
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
