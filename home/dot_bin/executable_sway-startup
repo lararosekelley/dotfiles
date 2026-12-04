@@ -3,12 +3,11 @@
 # The windows sway opens when it starts as the whole session (session.conf runs
 # this). Workspace 1 has the Callie calendar in a full-height column on the
 # left, and fastfetch above the cliamp music player beside it; workspace 2 has
-# Neovim. With `wide`, for an ultrawide display, workspace 1 also has the
-# default browser in the right third, and linecast's sky (over WEATHER_LOCATION)
-# above a shell left of Callie, with Callie as wide as the music column (see
-# size_columns); workspace 2 has two
-# shells in the right third beside Neovim; workspace 3 has Jot in the left half,
-# and Thunderbird above Slack in the right half. Without it, the browser has
+# Neovim. With `wide`, for an ultrawide display, workspace 1 also has Jot in the
+# right third, and linecast's sky (over WEATHER_LOCATION) above a shell left of
+# Callie, with Callie as wide as the music column (see size_columns); workspace
+# 2 has two shells in the right third beside Neovim; workspace 3 has the default
+# browser, Thunderbird, and Slack side by side. Without it, the browser has
 # workspace 3 to itself.
 #
 # Zen sometimes crashes as it starts and reopens wherever the focus is by then,
@@ -72,10 +71,10 @@ wait_for_audio() {
 }
 
 # put the browser window with this id back where the layout has it: on the
-# ultrawide, beside cliamp and then out to the right of its column
+# ultrawide, beside Thunderbird and then to its left
 place_browser() {
   if $wide; then
-    swaymsg -q "[con_id=$1] move container to mark _sway_startup_music, move right"
+    swaymsg -q "[con_id=$1] move container to mark _sway_startup_mail, move left"
   else
     swaymsg -q "[con_id=$1] move container to workspace number 3"
   fi
@@ -100,34 +99,34 @@ keep_browser_in_place() {
   done
 }
 
-# on the ultrawide's workspace 1, the browser and the linecast column take these
+# on the ultrawide's workspace 1, Jot and the linecast column take these
 # ten-thousandths of the width, and Callie and the music column share the rest
 # equally
-browser_share=3314
+jot_share=3314
 linecast_share=1441
 size_columns() {
-  local sizes width height gap browser linecast music
-  [ -n "$browser_id" ] || return 0
+  local sizes width height gap jot linecast music
+  [ -n "$jot_id" ] || return 0
   # the workspace's width and height, and the gap between windows: the space
-  # between the music column and the browser
-  sizes=$(swaymsg -t get_tree | jq -r --argjson id "$browser_id" '
+  # between the music column and Jot
+  sizes=$(swaymsg -t get_tree | jq -r --argjson id "$jot_id" '
     (first(.. | objects | select(.type? == "workspace" and .name == "1"))
       | .rect) as $workspace
-    | first(.. | objects | select(.id? == $id) | .rect) as $browser
+    | first(.. | objects | select(.id? == $id) | .rect) as $jot
     | first(.. | objects
         | select(.nodes? and any(.nodes[]; .app_id? == "startup-cliamp"))
         | .rect) as $music
-    | "\($workspace.width) \($workspace.height) \($browser.x - $music.x - $music.width)"')
+    | "\($workspace.width) \($workspace.height) \($jot.x - $music.x - $music.width)"')
   read -r width height gap <<< "$sizes"
   [[ "$width $height $gap" =~ ^[0-9]+\ [0-9]+\ [0-9]+$ ]] || return 0
-  browser=$((width * browser_share / 10000))
+  jot=$((width * jot_share / 10000))
   linecast=$((width * linecast_share / 10000))
-  music=$(((width - browser - linecast - 3 * gap) / 2))
+  music=$(((width - jot - linecast - 3 * gap) / 2))
   # resizing one column takes the space from the other two equally, so repeat
-  # until the music column and the browser both settle
+  # until the music column and Jot both settle
   for _ in $(seq 1 6); do
     swaymsg -q "[app_id=\"startup-cliamp\"] focus, focus parent, resize set width $music px"
-    swaymsg -q "[con_id=$browser_id] resize set width $browser px"
+    swaymsg -q "[con_id=$jot_id] resize set width $jot px"
   done
   # Callie and the linecast column share their container, so this is exact
   swaymsg -q "[app_id=\"startup-callie\"] resize set width $music px"
@@ -184,11 +183,11 @@ open callie callie tui && swaymsg -q '[app_id="startup-callie"] focus, splith'
 open fastfetch fastfetch && swaymsg -q '[app_id="startup-fastfetch"] focus, splitv'
 wait_for_audio
 open cliamp cliamp
+jot_id=
 if $wide; then
-  # focus the fastfetch and cliamp column, so the browser opens beside it; the
-  # mark is where place_browser puts it back
-  swaymsg -q '[app_id="startup-cliamp"] mark --add _sway_startup_music, focus, focus parent'
-  browser
+  # focus the fastfetch and cliamp column, so Jot opens beside it
+  swaymsg -q '[app_id="startup-cliamp"] focus, focus parent'
+  launch Jot org.callieapp.Jot && jot_id=$launched_id
   # Callie and a new column to its left share the first third: splitting Callie
   # again wraps it in a container of its own, the new window opens to its
   # right, and moves left
@@ -208,16 +207,15 @@ if $wide; then
   swaymsg -q '[app_id="startup-nvim"] resize set width 66 ppt'
 
   # sway can map these apps' windows on workspace 1 instead of the focused one,
-  # so each is moved to workspace 3 before anything is opened beside it
+  # so each is moved to workspace 3 before anything is opened beside it; the
+  # mark is where place_browser puts the browser back
   swaymsg -q workspace number 3
-  jot=
-  launch Jot org.callieapp.Jot && jot=$launched_id \
-    && swaymsg -q "[con_id=$jot] move container to workspace number 3, focus, splith"
+  browser \
+    && swaymsg -q "[con_id=$browser_id] move container to workspace number 3, focus, splith"
   launch Thunderbird net.thunderbird.Thunderbird \
-    && swaymsg -q "[con_id=$launched_id] move container to workspace number 3, focus, splitv"
+    && swaymsg -q "[con_id=$launched_id] mark --add _sway_startup_mail, move container to workspace number 3, focus"
   launch Slack com.slack.Slack \
     && swaymsg -q "[con_id=$launched_id] move container to workspace number 3"
-  [ -n "$jot" ] && swaymsg -q "[con_id=$jot] resize set width 50 ppt"
 else
   swaymsg -q workspace number 3
   browser

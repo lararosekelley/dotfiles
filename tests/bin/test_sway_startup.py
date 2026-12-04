@@ -166,7 +166,7 @@ class SwayStartupTest(unittest.TestCase):
         self.assertRegex(seen.read_text(), r"^[0-9]+\n$")
         self.assertFalse(marker.exists())
 
-    def test_the_wide_layout_adds_the_browser_linecast_and_shells(self):
+    def test_the_wide_layout_adds_jot_linecast_shells_and_the_apps(self):
         result = self.run_script("wide")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
@@ -178,9 +178,8 @@ class SwayStartupTest(unittest.TestCase):
                 "-q exec -- kitty --class startup-fastfetch --hold fastfetch",
                 '-q [app_id="startup-fastfetch"] focus, splitv',
                 "-q exec -- kitty --class startup-cliamp --hold cliamp",
-                '-q [app_id="startup-cliamp"] mark --add _sway_startup_music, '
-                "focus, focus parent",
-                "-q exec -- gtk-launch zen.desktop",
+                '-q [app_id="startup-cliamp"] focus, focus parent',
+                "-q exec -- gtk-launch org.callieapp.Jot",
                 '-q [app_id="startup-callie"] focus, splith',
                 "-q exec -- kitty --class startup-linecast --hold "
                 "linecast sky --fov 180",
@@ -194,13 +193,13 @@ class SwayStartupTest(unittest.TestCase):
                 "-q exec -- kitty --class startup-shell-below --hold",
                 '-q [app_id="startup-nvim"] resize set width 66 ppt',
                 "-q workspace number 3",
-                "-q exec -- gtk-launch org.callieapp.Jot",
+                "-q exec -- gtk-launch zen.desktop",
                 "-q [con_id=10] move container to workspace number 3, focus, splith",
                 "-q exec -- gtk-launch net.thunderbird.Thunderbird",
-                "-q [con_id=11] move container to workspace number 3, focus, splitv",
+                "-q [con_id=11] mark --add _sway_startup_mail, "
+                "move container to workspace number 3, focus",
                 "-q exec -- gtk-launch com.slack.Slack",
                 "-q [con_id=12] move container to workspace number 3",
-                "-q [con_id=10] resize set width 50 ppt",
                 "-q workspace number 1",
             ],
         )
@@ -213,7 +212,6 @@ class SwayStartupTest(unittest.TestCase):
         )
         calls = self.calls()
         self.assertIn("-q exec -- gtk-launch com.slack.Slack", calls)
-        self.assertIn("-q [con_id=10] resize set width 50 ppt", calls)
 
     def test_a_browser_that_reopens_after_a_crash_is_put_back(self):
         result = self.run_script("wide", crash="1", guard="1")
@@ -221,8 +219,8 @@ class SwayStartupTest(unittest.TestCase):
         new_id = len(self.windows.read_text().splitlines())
         self.assertEqual(
             self.calls()[-1],
-            f"-q [con_id={new_id}] move container to mark _sway_startup_music, "
-            "move right",
+            f"-q [con_id={new_id}] move container to mark _sway_startup_mail, "
+            "move left",
         )
 
     def test_on_a_laptop_a_reopened_browser_goes_back_to_workspace_3(self):
