@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
 # Bluetooth for sway, through rofi and bluetoothctl: the paired devices,
-# connected first, with their battery where they report it. Enter connects or
-# disconnects one, and Alt+Enter forgets it. The menu also scans for new devices
+# connected first, with their address and, where they report it, battery.
+# Enter connects or disconnects one, and Alt+Enter forgets it. The menu also scans for new devices
 # to pair, turns Bluetooth on or off, and opens bluetoothctl in a terminal for
 # devices that need a PIN.
 #
@@ -56,13 +56,15 @@ if [ "${1:-}" = pair ]; then
   bluetoothctl --timeout 10 scan on > /dev/null 2>&1
   paired=$(bluetoothctl devices Paired)
   macs=()
+  names=()
   rows=()
   while read -r _ mac name; do
     grep -q "$mac" <<< "$paired" && continue
     # devices that haven't sent a name show their address instead
     [ "$name" = "${mac//:/-}" ] && continue
     macs+=("$mac")
-    rows+=("󰂯  $name")
+    names+=("$name")
+    rows+=("󰂯  $name  ($mac)")
   done < <(bluetoothctl devices)
   if [ "${#macs[@]}" -eq 0 ]; then
     notify "No new Bluetooth devices found" "Check that it's in pairing mode, then try again."
@@ -71,7 +73,7 @@ if [ "${1:-}" = pair ]; then
   choice=$(printf '%s\n' "${rows[@]}" | pick pair) || exit 0
   [ "$choice" -ge 0 ] 2> /dev/null || exit 0
   mac=${macs[$choice]}
-  name=${rows[$choice]#*  }
+  name=${names[$choice]}
   if result=$(bluetoothctl pair "$mac" 2>&1) \
     && bluetoothctl trust "$mac" > /dev/null \
     && bluetoothctl connect "$mac" > /dev/null; then
@@ -93,8 +95,8 @@ while read -r _ mac name; do
   is_connected=no
   grep -q 'Connected: yes' <<< "$info" && is_connected=yes
   battery=$(sed -n 's/.*Battery Percentage: .*(\([0-9]*\)).*/\1/p' <<< "$info")
-  row="$(icon "$(sed -n 's/^[[:space:]]*Icon: //p' <<< "$info")")  $name"
-  [ "$is_connected" = yes ] && row="󰄬  $name  (connected${battery:+, $battery%})"
+  row="$(icon "$(sed -n 's/^[[:space:]]*Icon: //p' <<< "$info")")  $name  ($mac)"
+  [ "$is_connected" = yes ] && row="󰄬  $name  ($mac, connected${battery:+, $battery%})"
   macs+=("$mac")
   names+=("$name")
   connected+=("$is_connected")

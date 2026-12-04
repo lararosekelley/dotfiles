@@ -81,13 +81,13 @@ exit $code""",
         lines = (self.tmp / "shown").read_text().splitlines()
         return [line.split("  ", 1)[1] for line in lines]
 
-    def test_lists_connected_devices_first_with_their_battery(self):
+    def test_lists_connected_devices_first_with_address_and_battery(self):
         self.run_menu()
         self.assertEqual(
             self.rows(),
             [
-                "Earbuds  (connected, 80%)",
-                "Pad",
+                f"Earbuds  ({EARBUDS}, connected, 80%)",
+                f"Pad  ({PAD})",
                 "pair a new device",
                 "turn Bluetooth off",
                 "open bluetoothctl",
@@ -109,7 +109,7 @@ exit $code""",
     def test_pairing_offers_only_new_named_devices(self):
         log = self.run_menu("0", args=["pair"])
         self.assertIn("bluetoothctl --timeout 10 scan on", log)
-        self.assertEqual(self.rows(), ["Speaker"])
+        self.assertEqual(self.rows(), [f"Speaker  ({SPEAKER})"])
         for step in ("pair", "trust", "connect"):
             self.assertIn(f"bluetoothctl {step} {SPEAKER}", log)
         self.assertIn("Paired Speaker", log)
