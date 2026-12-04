@@ -87,6 +87,11 @@ input type:touchpad {
     middle_emulation enabled
 }
 
+# mice
+input type:pointer {
+    pointer_accel -1
+}
+
 # keyboards
 input type:keyboard {
     xkb_layout "us"
