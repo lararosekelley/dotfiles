@@ -1,8 +1,8 @@
 # sway config
 #
 # author: @lararosekelley
-# last modified: 2026-11-24
-# reference: `man 5 sway`
+# last modified: 2026-12-05
+# reference: `man 5 sway` or https://github.com/swaywm/sway/wiki
 #
 # --------
 
@@ -45,16 +45,17 @@ gaps inner 8
 gaps outer 4
 smart_gaps on
 
-# border around windows, hidden when a workspace holds a single window;
-# floating windows also get a title bar to drag them by
+# border styles
 default_border pixel 2
 default_floating_border normal 2
+
+# hide borders when a workspace only has one window
 smart_borders on
 
-# title font, seen in tabbed and stacked layouts
+# title font (shown in tabs/stacks)
 font pango:IosevkaTerm Nerd Font 10
 
-# window colors, from the Callie theme (https://github.com/greylocklabs/themes)
+# window colors from callie (https://github.com/greylocklabs/themes)
 # class                 border  bg      text    indicator child_border
 client.focused          #f08fb8 #f08fb8 #2e0f20 #e5aac1   #f08fb8
 client.focused_inactive #3d2c42 #261a2a #c9b7c6 #3d2c42   #3d2c42
@@ -166,31 +167,31 @@ bindsym $mod+n exec dnd
 # ~/.bin)
 bindsym $mod+Ctrl+n exec notifications
 
-# list what's keeping the machine awake, and disallow one (script in ~/.bin)
+# list/enable/disable sleep blockers (see ~/.bin/sleep-blockers)
 bindsym $mod+Ctrl+s exec sleep-blockers
 
-# toggle the night light, which the session starts at login (script in ~/.bin)
+# toggle night light via gammastep (see ~/.bin/night-light)
 bindsym $mod+Shift+n exec night-light toggle
 
 # open terminal
 bindsym $mod+Return exec $term
 
-# open neovim in a terminal
+# open neovim
 bindsym $mod+e exec $term nvim
 
-# open the default web browser, as set in xdg-settings
+# open default web browser
 bindsym $mod+b exec gtk-launch "$(xdg-settings get default-web-browser)"
 
-# open the Callie calendar in a terminal
+# open callie
 bindsym $mod+c exec $term callie tui
 
-# open the cliamp music player in a terminal
+# open cliamp
 bindsym $mod+m exec $term cliamp
 
 # kill focused window
 bindsym $mod+q kill
 
-# yazi, the file manager, in a terminal (log out from the power menu, $mod+Escape)
+# open yazi (file manager)
 bindsym $mod+Shift+e exec kitty --class yazi yazi
 
 # $mod+<left mouse> to drag windows, $mod+<right mouse> to resize
@@ -208,6 +209,9 @@ bindsym $mod+Left focus left
 bindsym $mod+Down focus down
 bindsym $mod+Up focus up
 bindsym $mod+Right focus right
+
+# don't change focus on mouseover/hover
+focus_follows_mouse no
 
 # shift the position of the focused window
 bindsym $mod+Shift+$left move left
