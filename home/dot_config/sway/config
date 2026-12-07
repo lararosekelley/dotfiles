@@ -150,8 +150,10 @@ bindsym $mod+Escape exec power-menu
 bindsym $mod+slash exec sway-keys
 
 # clipboard history, recorded by cliphist as things are copied: Enter copies an
-# entry, Alt+Enter sends it to another device (scripts in ~/.bin)
-exec wl-paste --watch cliphist store
+# entry, Alt+Enter sends it to another device (scripts in ~/.bin); untyped,
+# wl-paste --watch passes only text, so images need their own watcher
+exec wl-paste --type text --watch cliphist store
+exec wl-paste --type image --watch cliphist store
 bindsym $mod+v exec clip-menu
 
 # send what's on the clipboard to another machine (script in ~/.bin)
