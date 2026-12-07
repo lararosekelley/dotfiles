@@ -354,7 +354,7 @@ bindsym --locked XF86MonBrightnessUp exec brightness up
 
 # screenshots, saved to ~/Pictures/Screenshots and copied (script in ~/.bin)
 
-# screenshot a dragged region
+# screenshot a region, adjusted and annotated in satty before Enter saves it
 bindsym Print exec screenshot region
 
 # screenshot the focused display
@@ -363,9 +363,6 @@ bindsym Shift+Print exec screenshot output
 # screenshot a clicked window
 bindsym $mod+Print exec screenshot window
 
-# screenshot a dragged region and annotate it in swappy
-bindsym $mod+Shift+Print exec screenshot region --edit
-
 # the YUNZII B75 PRO keyboard, which has no Print key; in macOS mode its F3
 # sends Ctrl+Up and its F4 an unmapped key, so these bind only this keyboard
 set $yunzii 12625:16403:YUNZII_B75_PRO_BT1_Keyboard
@@ -373,7 +370,7 @@ set $yunzii 12625:16403:YUNZII_B75_PRO_BT1_Keyboard
 # F3 on the YUNZII keyboard opens yazi, the file manager
 bindsym --input-device=$yunzii Ctrl+Up exec kitty --class yazi yazi
 
-# F4 on the YUNZII keyboard screenshots a dragged region
+# F4 on the YUNZII keyboard screenshots a region
 bindcode --input-device=$yunzii 248 exec screenshot region
 
 # screen recordings, saved to ~/Videos/Recordings (script in ~/.bin); any of

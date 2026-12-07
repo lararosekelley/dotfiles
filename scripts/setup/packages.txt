@@ -110,7 +110,6 @@ grim                      grim                      grim
 slurp                     slurp                     slurp
 wf-recorder               wf-recorder               wf-recorder
 sensors                   lm_sensors                lm_sensors
-swappy                    swappy                    swappy
 notify-send               libnotify                 libnotify
 brightnessctl             brightnessctl             brightnessctl
 wob                       wob                       wob

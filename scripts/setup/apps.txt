@@ -71,6 +71,12 @@ yazi
   repo:yazi@system/yum.repos.d/yazi.repo
   pacman:yazi
 
+# satty, the screenshot cropper and annotator under sway: from a hyprland COPR
+# on Fedora, which doesn't package it
+satty
+  repo:satty@system/yum.repos.d/satty.repo
+  pacman:satty
+
 protonvpn-app
   repo:proton-vpn-gnome-desktop@system/yum.repos.d/protonvpn-stable.repo
   pacman:proton-vpn-gtk-app

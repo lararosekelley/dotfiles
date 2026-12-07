@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
 
-# Take a screenshot under sway: a dragged region, a clicked window, the focused
-# output, or every output. It's saved to ~/Pictures/Screenshots and copied to
-# the clipboard; --edit opens it in swappy first, to annotate.
+# Take a screenshot under sway: a region, a clicked window, the focused output,
+# or every output. It's saved to ~/Pictures/Screenshots and copied to the
+# clipboard. A region is cropped from a frozen shot of the focused output in
+# satty, where the crop can be adjusted and annotated until Enter saves it.
 #
-# Usage: screenshot [region|window|output|all] [--edit]
+# Usage: screenshot [region|window|output|all]
 
 set -uo pipefail
 
 mode=region
-edit=false
 for arg in "$@"; do
   case "$arg" in
     region | window | output | all) mode=$arg ;;
-    --edit) edit=true ;;
     -h | --help)
-      echo "usage: screenshot [region|window|output|all] [--edit]"
+      echo "usage: screenshot [region|window|output|all]"
       exit 0
       ;;
     *)
@@ -30,11 +29,19 @@ dir="$pictures/Screenshots"
 mkdir -p "$dir"
 file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
 
-# slurp exits non-zero when the selection is cancelled with Escape
+focused_output() {
+  swaymsg -t get_outputs | jq -r '.[] | select(.focused) | .name'
+}
+
+# slurp exits non-zero when the selection is cancelled with Escape, and satty
+# exits without saving
 case "$mode" in
   region)
-    geometry=$(slurp -d) || exit 0
-    grim -g "$geometry" "$file"
+    grim -o "$(focused_output)" -t ppm - \
+      | satty --filename - --fullscreen --initial-tool crop \
+        --output-filename "$file" --actions-on-enter save-to-file,exit \
+        --disable-notifications
+    [ -e "$file" ] || exit 0
     ;;
   window)
     geometry=$(swaymsg -t get_tree \
@@ -43,15 +50,12 @@ case "$mode" in
     grim -g "$geometry" "$file"
     ;;
   output)
-    grim -o "$(swaymsg -t get_outputs | jq -r '.[] | select(.focused) | .name')" "$file"
+    grim -o "$(focused_output)" "$file"
     ;;
   all)
     grim "$file"
     ;;
 esac || exit 1
 
-if $edit; then
-  swappy -f "$file" -o "$file"
-fi
 wl-copy --type image/png < "$file"
 notify-send -i "$file" "Screenshot saved" "$file"

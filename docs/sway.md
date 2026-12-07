@@ -224,13 +224,16 @@ Plasma, where sway's keys don't apply, send from a terminal with `clip-send`.
 
 ## Screenshots
 
-`screenshot` in `~/.bin` takes screenshots with [grim](https://sr.ht/~emersion/grim), selecting with [slurp](https://github.com/emersion/slurp). Each one is saved to `~/Pictures/Screenshots` and copied to the clipboard:
+`screenshot` in `~/.bin` takes screenshots with [grim](https://sr.ht/~emersion/grim). Each one is saved to `~/Pictures/Screenshots` and copied to the clipboard:
 
-- `Print`: drag to select a region.
+- `Print`: a region. The focused display freezes in [satty](https://github.com/Satty-org/Satty) with its crop tool: drag the crop, adjust it by its handles, annotate with the toolbar, then press Enter to save or Escape to cancel.
 - `Shift+Print`: the focused display.
-- `$mod+Print`: click a window.
-- `$mod+Shift+Print`: drag a region, then annotate it in [swappy](https://github.com/jtheoof/swappy) before it's saved.
-- F4 on the YUNZII B75 PRO keyboard, which has no Print key: drag a region.
+- `$mod+Print`: click a window, picked with [slurp](https://github.com/emersion/slurp).
+- F4 on the YUNZII B75 PRO keyboard, which has no Print key: a region.
+
+Arch installs satty from `extra`, and Fedora, which doesn't package it, from
+nett00n's hyprland COPR (`system/yum.repos.d/satty.repo`, limited to satty),
+both through `scripts/setup/apps`.
 
 ## Screen recording
 

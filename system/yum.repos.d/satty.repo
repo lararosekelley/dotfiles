@@ -1,0 +1,14 @@
+# satty, the screenshot cropper under sway, from nett00n's hyprland COPR for
+# Fedora, which doesn't package it; includepkgs keeps the COPR's other
+# packages out. scripts/setup/apps adds it (see apps.txt).
+[copr:copr.fedorainfracloud.org:nett00n:hyprland]
+name=Copr repo for hyprland owned by nett00n
+baseurl=https://download.copr.fedorainfracloud.org/results/nett00n/hyprland/fedora-$releasever-$basearch/
+type=rpm-md
+skip_if_unavailable=True
+gpgcheck=1
+gpgkey=https://download.copr.fedorainfracloud.org/results/nett00n/hyprland/pubkey.gpg
+repo_gpgcheck=0
+enabled=1
+enabled_metadata=1
+includepkgs=satty
