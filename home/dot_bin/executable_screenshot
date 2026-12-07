@@ -37,9 +37,12 @@ focused_output() {
 # exits without saving
 case "$mode" in
   region)
+    # satty's own clipboard copy (Ctrl+C, the copy button) is lost when it exits
+    # unless it hands the image to wl-copy
     grim -o "$(focused_output)" -t ppm - \
       | satty --filename - --fullscreen --initial-tool crop \
-        --output-filename "$file" --actions-on-enter save-to-file,exit \
+        --output-filename "$file" --copy-command "wl-copy --type image/png" \
+        --actions-on-enter save-to-clipboard,save-to-file,exit \
         --disable-notifications
     [ -e "$file" ] || exit 0
     ;;

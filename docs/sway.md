@@ -226,7 +226,7 @@ Plasma, where sway's keys don't apply, send from a terminal with `clip-send`.
 
 `screenshot` in `~/.bin` takes screenshots with [grim](https://sr.ht/~emersion/grim). Each one is saved to `~/Pictures/Screenshots` and copied to the clipboard:
 
-- `Print`: a region. The focused display freezes in [satty](https://github.com/Satty-org/Satty) with its crop tool: drag the crop, adjust it by its handles, annotate with the toolbar, then press Enter to save or Escape to cancel.
+- `Print`: a region. The focused display freezes in [satty](https://github.com/Satty-org/Satty) with its crop tool: drag the crop, adjust it by its handles, annotate with the toolbar, then press Enter to save and copy it, or Escape to cancel. Ctrl+C or the copy button copies it without saving.
 - `Shift+Print`: the focused display.
 - `$mod+Print`: click a window, picked with [slurp](https://github.com/emersion/slurp).
 - F4 on the YUNZII B75 PRO keyboard, which has no Print key: a region.
