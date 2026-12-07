@@ -6,9 +6,11 @@
 # to pair, turns Bluetooth on or off, and opens bluetoothctl in a terminal for
 # devices that need a PIN.
 #
-# Usage: bluetooth-menu [pair]
+# Usage: bluetooth-menu [pair|status]
 #
-#   pair  scan for new devices and pair the chosen one
+#   pair    scan for new devices and pair the chosen one
+#   status  print waybar's JSON for the Bluetooth pill: the connected device
+#           and its battery, or how many are connected; empty with no adapter
 
 set -uo pipefail
 
@@ -34,11 +36,51 @@ icon() {
   esac
 }
 
-if ! bluetoothctl show > /dev/null 2>&1 \
-  || bluetoothctl show 2>&1 | grep -q 'No default controller'; then
+# battery_level MAC: the device's battery percentage, empty if it doesn't report one
+battery_level() {
+  bluetoothctl info "$1" | sed -n 's/.*Battery Percentage: .*(\([0-9]*\)).*/\1/p'
+}
+
+pill() {
+  jq -cn --arg text "$1" --arg tooltip "$2" --arg class "$3" \
+    '{text: $text, tooltip: $tooltip, class: $class}'
+}
+
+no_controller() {
+  ! bluetoothctl show > /dev/null 2>&1 \
+    || bluetoothctl show 2>&1 | grep -q 'No default controller'
+}
+
+if [ "${1:-}" = status ]; then
+  no_controller && exit 0
+  if ! bluetoothctl show | grep -q 'Powered: yes'; then
+    pill 󰂲 "Bluetooth off" off
+    exit 0
+  fi
+  lines=()
+  while read -r _ mac name; do
+    level=$(battery_level "$mac")
+    names+=("$name")
+    lines+=("$name${level:+: $level%}")
+  done < <(bluetoothctl devices Connected)
+  case "${#lines[@]}" in
+    0) pill 󰂯 "Bluetooth on" on ;;
+    1) pill "󰂱 ${names[0]}${level:+ $level%}" "${lines[0]}" connected ;;
+    *)
+      pill "󰂱 ${#lines[@]} connected" \
+        "$(printf '%s\n' "${#lines[@]} connected:" "${lines[@]}")" connected
+      ;;
+  esac
+  exit 0
+fi
+
+if no_controller; then
   notify "No Bluetooth" "There's no Bluetooth adapter here."
   exit 0
 fi
+
+# whatever the menu changes, waybar's pill catches up
+trap 'waybar-refresh 13' EXIT
 
 if ! bluetoothctl show | grep -q 'Powered: yes'; then
   choice=$(printf '%s\n' "󰐥  turn Bluetooth on" "󰆍  open bluetoothctl" \

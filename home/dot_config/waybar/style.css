@@ -37,7 +37,7 @@ tooltip label {
 #idle_inhibitor,
 #pulseaudio,
 #network,
-#bluetooth,
+#custom-bluetooth,
 #custom-hardware,
 #cpu,
 #memory,
@@ -168,12 +168,11 @@ tooltip label {
     color: #82cdcd;
 }
 
-#bluetooth {
+#custom-bluetooth {
     color: #a4beef;
 }
 
-#bluetooth.off,
-#bluetooth.disabled {
+#custom-bluetooth.off {
     color: #9a8797;
 }
 

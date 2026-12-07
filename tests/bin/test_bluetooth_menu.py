@@ -1,6 +1,7 @@
 """home/dot_bin/executable_bluetooth-menu against a fake bluetoothctl and rofi."""
 
 from pathlib import Path
+import json
 import shutil
 import subprocess
 import tempfile
@@ -30,12 +31,15 @@ class BluetoothMenuTest(unittest.TestCase):
             "\tBattery Percentage: 0x50 (80)\n"
         )
         (info / PAD).write_text("\tIcon: input-gaming\n\tConnected: no\n")
+        self.connected = self.tmp / "connected"
+        self.connected.write_text(f"Device {EARBUDS} Earbuds\n")
         # bluetoothctl: show, devices, and info come from files; the rest is
         # logged, and "scan on" makes the speaker appear
         self.stub(
             "bluetoothctl",
             f"""case "$*" in
   show) echo "Controller 00:00 (public)"; echo "Powered: $(cat "{self.tmp}/powered")" ;;
+  "devices Connected") cat "{self.connected}" ;;
   "devices Paired") printf 'Device {PAD} Pad\\nDevice {EARBUDS} Earbuds\\n' ;;
   devices)
     printf 'Device {PAD} Pad\\nDevice {EARBUDS} Earbuds\\n'
@@ -58,6 +62,7 @@ exit $code""",
         )
         self.stub("notify-send", f'echo "notify-send $*" >> "{self.log}"')
         self.stub("kitty", f'echo "kitty $*" >> "{self.log}"')
+        self.stub("waybar-refresh", f'echo "waybar-refresh $*" >> "{self.log}"')
 
     def stub(self, name, body):
         script = self.bin / name
@@ -119,6 +124,42 @@ exit $code""",
         log = self.run_menu("0")
         self.assertIn("bluetoothctl power on", log)
         self.assertNotIn("connect", log)
+
+    def test_the_menu_refreshes_the_waybar_pill(self):
+        self.assertIn("waybar-refresh 13", self.run_menu("1"))
+
+    def status(self):
+        result = subprocess.run(
+            [str(SCRIPT), "status"],
+            env={"PATH": f"{self.bin}:/usr/bin:/bin"},
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return json.loads(result.stdout)
+
+    def test_status_shows_one_connected_device_and_its_battery(self):
+        self.assertEqual(
+            self.status(),
+            {"text": "󰂱 Earbuds 80%", "tooltip": "Earbuds: 80%", "class": "connected"},
+        )
+
+    def test_status_counts_several_connected_devices(self):
+        self.connected.write_text(f"Device {EARBUDS} Earbuds\nDevice {PAD} Pad\n")
+        self.assertEqual(
+            self.status(),
+            {
+                "text": "󰂱 2 connected",
+                "tooltip": "2 connected:\nEarbuds: 80%\nPad",
+                "class": "connected",
+            },
+        )
+
+    def test_status_with_nothing_connected_or_bluetooth_off(self):
+        self.connected.write_text("")
+        self.assertEqual(self.status()["class"], "on")
+        (self.tmp / "powered").write_text("no\n")
+        self.assertEqual(self.status()["class"], "off")
 
 
 if __name__ == "__main__":

@@ -28,7 +28,7 @@
         "idle_inhibitor",
         "pulseaudio",
         "network",
-        "bluetooth",
+        "custom/bluetooth",
         "custom/hardware",
         "cpu",
         "memory",
@@ -138,19 +138,14 @@
         "tooltip-format": "{ifname}: {ipaddr}/{cidr}",
         "on-click": "wifi-menu"
     },
-    // the adapter and what's connected; a click opens the Bluetooth menu
-    // (script in ~/.bin), and it hides where there's no adapter
-    "bluetooth": {
-        "format": "󰂯",
-        "format-off": "󰂲",
-        "format-disabled": "󰂲",
-        "format-no-controller": "",
-        "format-connected": "󰂱 {device_alias}",
-        "format-connected-battery": "󰂱 {device_alias} {device_battery_percentage}%",
-        "tooltip-format": "Bluetooth {status}",
-        "tooltip-format-connected": "{num_connections} connected:\n{device_enumerate}",
-        "tooltip-format-enumerate-connected": "{device_alias}",
-        "tooltip-format-enumerate-connected-battery": "{device_alias}: {device_battery_percentage}%",
+    // the connected device and its battery, or how many are connected; a
+    // click opens the Bluetooth menu, and it hides where there's no adapter
+    // (both bluetooth-menu in ~/.bin)
+    "custom/bluetooth": {
+        "exec": "bluetooth-menu status",
+        "return-type": "json",
+        "interval": 5,
+        "signal": 13,
         "on-click": "bluetooth-menu"
     },
     "custom/hardware": {
