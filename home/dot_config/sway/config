@@ -111,6 +111,7 @@ exec wayland-pipewire-idle-inhibit
 
 # keybindings
 #
+# - use `wev` to discover what keys a keyboard or mouse send in wayland
 # - stick to defaults where they make sense
 # - support vi keys
 # - some overrides:
@@ -365,19 +366,21 @@ bindsym Shift+Print exec screenshot output
 # screenshot a clicked window
 bindsym $mod+Print exec screenshot window
 
-# the YUNZII B75 PRO keyboard, which has no Print key; in macOS mode its F3
-# sends Ctrl+Up and its F4 an unmapped key, so these bind only this keyboard.
-# supports Bluetooth and the wireless USB receiver
-set $yunzii_bt 12625:16403:YUNZII_B75_PRO_BT1_Keyboard
+# yunzii b75 pro keyboard in all possible connection modes (bluetooth, wired, wireless usb receiver)
+# find device IDs with `swaymsg -t get_inputs`
+set $yunzii_bt       12625:16403:YUNZII_B75_PRO_BT1_Keyboard
 set $yunzii_wireless 12625:16401:ROYUAN_2.4G_Wireless_Keyboard
+set $yunzii_wired    12625:16405:ROYUAN_YUNZII_B75_PRO
 
 # F3 on the YUNZII keyboard opens yazi, the file manager
 bindsym --input-device=$yunzii_bt Ctrl+Up exec kitty --class yazi yazi
 bindsym --input-device=$yunzii_wireless Ctrl+Up exec kitty --class yazi yazi
+bindsym --input-device=$yunzii_wired Ctrl+Up exec kitty --class yazi yazi
 
 # F4 on the YUNZII keyboard screenshots a region
 bindcode --input-device=$yunzii_bt 248 exec screenshot region
 bindcode --input-device=$yunzii_wireless 248 exec screenshot region
+bindcode --input-device=$yunzii_wired 248 exec screenshot region
 
 # screen recordings, saved to ~/Videos/Recordings (script in ~/.bin); any of
 # these keys stops a recording in progress, as does waybar's red dot
