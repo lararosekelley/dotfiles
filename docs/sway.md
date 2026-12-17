@@ -320,3 +320,7 @@ scancode, so they can't be told apart. It has no Print key, and its F3 sends
 Ctrl+Up and its F4 a key with no name, so the sway config binds those two for
 this keyboard alone, by its input identifier: F3 opens yazi and F4 takes a
 screenshot of a dragged region.
+
+The Keychron V1 keyboard, in macOS mode, sends its F3 (Mission Control) and F4
+(Launchpad) from its Consumer Control device, so the sway config binds those
+for that device: F3 opens yazi and F4 takes a screenshot of a dragged region.

@@ -382,6 +382,16 @@ bindcode --input-device=$yunzii_bt 248 exec screenshot region
 bindcode --input-device=$yunzii_wireless 248 exec screenshot region
 bindcode --input-device=$yunzii_wired 248 exec screenshot region
 
+# keychron v1 keyboard, wired, in macOS mode: its F3 (mission control) and F4
+# (launchpad) arrive on its consumer control device
+set $keychron 13364:785:Keychron_Keychron_V1_Consumer_Control
+
+# F3 on the Keychron keyboard opens yazi
+bindcode --input-device=$keychron 128 exec kitty --class yazi yazi
+
+# F4 on the Keychron keyboard screenshots a region
+bindcode --input-device=$keychron 248 exec screenshot region
+
 # screen recordings, saved to ~/Videos/Recordings (script in ~/.bin); any of
 # these keys stops a recording in progress, as does waybar's red dot
 
