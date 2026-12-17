@@ -146,7 +146,9 @@ On the desktop:
 - Let a Bluetooth keyboard type the disk passphrase at boot. This copies
   bluetoothd and the current pairings into the initramfs, so pair the keyboard
   first, and run `dracut` again after pairing a keyboard anew. Kernel updates
-  keep it:
+  keep it. The pairing keys then sit unencrypted on `/boot`, where someone
+  with the disk could use them to decrypt a recording of the passphrase as
+  it's typed; the cable or the USB receiver avoids that:
 
   ```bash
   sudo install -m 644 system/dracut.conf.d/bluetooth.conf /etc/dracut.conf.d/
