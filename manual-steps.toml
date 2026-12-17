@@ -212,6 +212,15 @@ docs = "docs/new-machine.md#3-after-the-first-apply"
 machines = ["desktop"]
 check = "cmp -s system/fans-full /usr/local/sbin/fans-full && cmp -s system/fans-full.service /etc/systemd/system/fans-full.service && systemctl is-enabled -q fans-full.service"
 
+[[step]]
+id = "initramfs-bluetooth"
+title = "Add Bluetooth to the initramfs, and rebuild it"
+needed_for = "Typing the disk passphrase on a Bluetooth keyboard at boot"
+docs = "docs/new-machine.md#3-after-the-first-apply"
+machines = ["desktop"]
+check = "cmp -s system/dracut.conf.d/bluetooth.conf /etc/dracut.conf.d/bluetooth.conf && [ /boot/initramfs-$(uname -r).img -nt /etc/dracut.conf.d/bluetooth.conf ]"
+fix = "sudo install -m 644 system/dracut.conf.d/bluetooth.conf /etc/dracut.conf.d/ && sudo dracut -f"
+
 # fingerprints, on machines with a reader
 
 [[step]]

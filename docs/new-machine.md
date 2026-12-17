@@ -143,6 +143,16 @@ On the desktop:
   sudo systemctl enable --now fans-full.service
   ```
 
+- Let a Bluetooth keyboard type the disk passphrase at boot. This copies
+  bluetoothd and the current pairings into the initramfs, so pair the keyboard
+  first, and run `dracut` again after pairing a keyboard anew. Kernel updates
+  keep it:
+
+  ```bash
+  sudo install -m 644 system/dracut.conf.d/bluetooth.conf /etc/dracut.conf.d/
+  sudo dracut -f
+  ```
+
 On a machine with a fingerprint reader, set up fingerprint login. `chezmoi
 apply` installs fprintd; enroll a finger and check it matches:
 
