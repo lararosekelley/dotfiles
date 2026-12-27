@@ -12,7 +12,8 @@ SCRIPT = REPO / "home/dot_bin/executable_sway-startup"
 # Records each call. `exec -- kitty --class startup-NAME ...` adds a window with
 # that app_id to the tree, and `exec -- gtk-launch DESKTOP` one named browser
 # for zen.desktop and DESKTOP otherwise, unless the name is listed in $NEVER;
-# get_tree prints them with pids and ids.
+# get_tree prints them with pids and ids. Discord opens its updater's window
+# before its own.
 # With $CRASH set, the browser window is replaced by a new one when the script
 # returns to workspace 1 at the end.
 SWAYMSG = """\
@@ -27,6 +28,7 @@ case "$*" in
   "-q exec -- gtk-launch "*)
     name=${{@: -1}}
     [ "$name" = zen.desktop ] && name=browser
+    [ "$name" = com.discordapp.Discord ] && add splash
     case " $NEVER " in *" $name "*) ;; *) add "$name" ;; esac
     ;;
   "-q workspace number 1")
@@ -37,7 +39,8 @@ case "$*" in
     touch "{tmp}/started"
     ;;
   "-t get_tree")
-    jq -R 'split(" ") | {{app_id: .[0], id: (.[1] | tonumber), pid: 1}}' \\
+    jq -R 'split(" ") | {{app_id: .[0], id: (.[1] | tonumber), pid: 1,
+        name: (if .[0] == "splash" then "Discord Updater" else .[0] end)}}' \\
       "{windows}" | jq -s '{{nodes: map(select(.app_id != "crashed"))}}'
     ;;
 esac
@@ -198,13 +201,20 @@ class SwayStartupTest(unittest.TestCase):
                 "-q exec -- gtk-launch net.thunderbird.Thunderbird",
                 "-q [con_id=11] mark --add _sway_startup_mail, "
                 "move container to workspace number 3, focus",
+                "-q [con_id=10] resize set width 60 ppt",
+                "-q workspace number 4",
                 "-q exec -- gtk-launch com.slack.Slack",
-                "-q [con_id=12] move container to workspace number 3",
+                "-q [con_id=12] move container to workspace number 4, focus, splith",
+                "-q exec -- gtk-launch com.discordapp.Discord",
+                "-q [con_id=14] move container to workspace number 4, focus",
+                "-q exec -- gtk-launch "
+                "chrome-agimnkijcaahngcdmfeangaknmldooml-Default",
+                "-q [con_id=15] move container to workspace number 4",
                 "-q workspace number 1",
             ],
         )
 
-    def test_an_app_on_workspace_3_that_never_appears_is_reported(self):
+    def test_an_app_that_never_appears_is_reported(self):
         result = self.run_script("wide", never="net.thunderbird.Thunderbird")
         self.assertEqual(result.returncode, 1)
         self.assertIn(
@@ -220,7 +230,7 @@ class SwayStartupTest(unittest.TestCase):
         self.assertEqual(
             self.calls()[-1],
             f"-q [con_id={new_id}] move container to mark _sway_startup_mail, "
-            "move left",
+            "move left, resize set width 60 ppt",
         )
 
     def test_on_a_laptop_a_reopened_browser_goes_back_to_workspace_3(self):

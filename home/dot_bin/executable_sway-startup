@@ -7,8 +7,9 @@
 # right third, and linecast's sky (over WEATHER_LOCATION) above a shell left of
 # Callie, with Callie as wide as the music column (see size_columns); workspace
 # 2 has two shells in the right third beside Neovim; workspace 3 has the default
-# browser, Thunderbird, and Slack side by side. Without it, the browser has
-# workspace 3 to itself.
+# browser beside Thunderbird, 60% and 40% of the width; workspace 4 has Slack,
+# Discord, and YouTube in thirds. Without it, the browser has workspace 3 to
+# itself.
 #
 # Zen sometimes crashes as it starts and reopens wherever the focus is by then,
 # so for two minutes after the layout is done, a browser window that replaces
@@ -71,10 +72,11 @@ wait_for_audio() {
 }
 
 # put the browser window with this id back where the layout has it: on the
-# ultrawide, beside Thunderbird and then to its left
+# ultrawide, beside Thunderbird, then to its left at its share of the width
+browser_share=60
 place_browser() {
   if $wide; then
-    swaymsg -q "[con_id=$1] move container to mark _sway_startup_mail, move left"
+    swaymsg -q "[con_id=$1] move container to mark _sway_startup_mail, move left, resize set width $browser_share ppt"
   else
     swaymsg -q "[con_id=$1] move container to workspace number 3"
   fi
@@ -136,19 +138,22 @@ size_columns() {
 # the ids of every window open now
 windows() { swaymsg -t get_tree | jq -c '[.. | objects | select(.pid?) | .id]'; }
 
-# launch NAME DESKTOP: open the app with this desktop file on the current
-# workspace and wait for a new window; app_ids vary, so any window that wasn't
-# open before counts. The window's id and app_id go in launched_id and
+# launch NAME DESKTOP [SPLASH]: open the app with this desktop file on the
+# current workspace and wait for a new window; app_ids vary, so any window that
+# wasn't open before counts, except one titled SPLASH, which the app replaces
+# with its real window. The window's id and app_id go in launched_id and
 # launched_app.
 launched_id=
 launched_app=
 launch() {
-  local name=$1 desktop=$2 before new
+  local name=$1 desktop=$2 splash=${3:-} before new
   before=$(windows)
   swaymsg -q exec -- gtk-launch "$desktop"
   for _ in $(seq 1 $((wait_tenths * 3))); do
-    new=$(swaymsg -t get_tree | jq -r --argjson before "$before" '
-      first(.. | objects | select(.pid? and (.id | IN($before[]) | not)))
+    new=$(swaymsg -t get_tree | jq -r --argjson before "$before" --arg splash "$splash" '
+      first(.. | objects
+        | select(.pid? and (.id | IN($before[]) | not)
+            and ($splash == "" or .name != $splash)))
       | "\(.id) \(.app_id // "")"')
     if [ -n "$new" ]; then
       read -r launched_id launched_app <<< "$new"
@@ -207,15 +212,24 @@ if $wide; then
   swaymsg -q '[app_id="startup-nvim"] resize set width 66 ppt'
 
   # sway can map these apps' windows on workspace 1 instead of the focused one,
-  # so each is moved to workspace 3 before anything is opened beside it; the
+  # so each is moved to its workspace before anything is opened beside it; the
   # mark is where place_browser puts the browser back
   swaymsg -q workspace number 3
   browser \
     && swaymsg -q "[con_id=$browser_id] move container to workspace number 3, focus, splith"
   launch Thunderbird net.thunderbird.Thunderbird \
     && swaymsg -q "[con_id=$launched_id] mark --add _sway_startup_mail, move container to workspace number 3, focus"
+  [ -z "$browser_id" ] \
+    || swaymsg -q "[con_id=$browser_id] resize set width $browser_share ppt"
+
+  # YouTube is Chrome's installed web app
+  swaymsg -q workspace number 4
   launch Slack com.slack.Slack \
-    && swaymsg -q "[con_id=$launched_id] move container to workspace number 3"
+    && swaymsg -q "[con_id=$launched_id] move container to workspace number 4, focus, splith"
+  launch Discord com.discordapp.Discord "Discord Updater" \
+    && swaymsg -q "[con_id=$launched_id] move container to workspace number 4, focus"
+  launch YouTube chrome-agimnkijcaahngcdmfeangaknmldooml-Default \
+    && swaymsg -q "[con_id=$launched_id] move container to workspace number 4"
 else
   swaymsg -q workspace number 3
   browser

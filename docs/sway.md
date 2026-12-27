@@ -47,8 +47,9 @@ the default browser has workspace 3 to itself. On the desktop's ultrawide
 (`sway-startup wide`), Jot takes the right third of workspace 1, Callie narrows to the music column's width, and a column left of it
 has [linecast](https://github.com/ashuttl/linecast)'s sky over
 `WEATHER_LOCATION` (`linecast sky`, zoomed out) above a shell. Two stacked shells take the right third of
-workspace 2, and workspace 3 has the browser, Thunderbird, and Slack side by
-side. Zen sometimes crashes as it starts and reopens wherever the focus
+workspace 2, workspace 3 has the browser at 60% of the width beside Thunderbird
+at 40%, and workspace 4 has Slack, Discord, and YouTube (Chrome's installed web
+app) in thirds. Zen sometimes crashes as it starts and reopens wherever the focus
 is, so for two minutes `sway-startup` moves a browser window that replaces its
 own back into place. `sway-nested` leaves it out. It opens each window only once the one before it
 has appeared, since sway places a new window beside the focused one. A program
