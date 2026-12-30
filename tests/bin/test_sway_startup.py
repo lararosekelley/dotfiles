@@ -119,6 +119,12 @@ class SwayStartupTest(unittest.TestCase):
                 "-q exec -- kitty --class startup-nvim --hold nvim",
                 "-q workspace number 3",
                 "-q exec -- gtk-launch zen.desktop",
+                "-q workspace number 4",
+                "-q exec -- gtk-launch org.callieapp.Jot",
+                "-q [con_id=6] move container to workspace number 4",
+                "-q workspace number 5",
+                "-q exec -- gtk-launch org.mozilla.thunderbird_esr",
+                "-q [con_id=7] move container to workspace number 5",
                 "-q workspace number 1",
             ],
         )

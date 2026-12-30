@@ -43,7 +43,8 @@ When sway starts as the whole session, `session.conf` runs `sway-startup` in
 `~/.bin`, which opens kitty windows in a fixed layout: on workspace 1, the
 Callie calendar (`callie tui`) in a full-height column on the left, and beside
 it fastfetch above the cliamp music player; on workspace 2, Neovim. On a laptop
-the default browser has workspace 3 to itself. On the desktop's ultrawide
+the default browser has workspace 3 to itself, Jot workspace 4, and Thunderbird
+(the ESR Flatpak) workspace 5. On the desktop's ultrawide
 (`sway-startup wide`), Jot takes the right third of workspace 1, Callie narrows to the music column's width, and a column left of it
 has [linecast](https://github.com/ashuttl/linecast)'s sky over
 `WEATHER_LOCATION` (`linecast sky`, zoomed out) above a shell. Two stacked shells take the right third of

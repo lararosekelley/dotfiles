@@ -8,8 +8,9 @@
 # Callie, with Callie as wide as the music column (see size_columns); workspace
 # 2 has two shells in the right third beside Neovim; workspace 3 has the default
 # browser beside Thunderbird, 60% and 40% of the width; workspace 4 has Slack,
-# Discord, and YouTube in thirds. Without it, the browser has workspace 3 to
-# itself.
+# Discord, and YouTube in thirds. Without it, as on the laptops, the browser
+# has workspace 3 to itself, Jot workspace 4, and Thunderbird (the ESR Flatpak)
+# workspace 5.
 #
 # Zen sometimes crashes as it starts and reopens wherever the focus is by then,
 # so for two minutes after the layout is done, a browser window that replaces
@@ -233,6 +234,14 @@ if $wide; then
 else
   swaymsg -q workspace number 3
   browser
+
+  # as on the ultrawide, each app is moved to its workspace once it appears
+  swaymsg -q workspace number 4
+  launch Jot org.callieapp.Jot \
+    && swaymsg -q "[con_id=$launched_id] move container to workspace number 4"
+  swaymsg -q workspace number 5
+  launch Thunderbird org.mozilla.thunderbird_esr \
+    && swaymsg -q "[con_id=$launched_id] move container to workspace number 5"
 fi
 
 swaymsg -q workspace number 1
