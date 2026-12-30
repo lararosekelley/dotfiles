@@ -29,7 +29,7 @@ unescape() {
 # pick PROMPT: choose a line from stdin, printing its index
 pick() { rofi -dmenu -i -p "$1" -format i; }
 
-if ! nmcli -t -f TYPE device | grep -qx wifi; then
+if ! grep -qx wifi <<< "$(nmcli -t -f TYPE device)"; then
   notify "No Wi-Fi" "NetworkManager has no Wi-Fi device here."
   exit 0
 fi

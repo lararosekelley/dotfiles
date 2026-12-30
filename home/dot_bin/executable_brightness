@@ -10,7 +10,7 @@
 
 set -uo pipefail
 
-panel() { brightnessctl --list --class=backlight 2> /dev/null | grep -q "Device '"; }
+panel() { grep -q "Device '" <<< "$(brightnessctl --list --class=backlight 2> /dev/null)"; }
 
 # waybar's brightness module updates on this signal (see its config)
 refresh_bar() { waybar-refresh 11; }

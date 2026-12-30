@@ -48,12 +48,12 @@ pill() {
 
 no_controller() {
   ! bluetoothctl show > /dev/null 2>&1 \
-    || bluetoothctl show 2>&1 | grep -q 'No default controller'
+    || grep -q 'No default controller' <<< "$(bluetoothctl show 2>&1)"
 }
 
 if [ "${1:-}" = status ]; then
   no_controller && exit 0
-  if ! bluetoothctl show | grep -q 'Powered: yes'; then
+  if ! grep -q 'Powered: yes' <<< "$(bluetoothctl show)"; then
     pill 󰂲 "Bluetooth off" off
     exit 0
   fi
@@ -82,7 +82,7 @@ fi
 # whatever the menu changes, waybar's pill catches up
 trap 'waybar-refresh 13' EXIT
 
-if ! bluetoothctl show | grep -q 'Powered: yes'; then
+if ! grep -q 'Powered: yes' <<< "$(bluetoothctl show)"; then
   choice=$(printf '%s\n' "󰐥  turn Bluetooth on" "󰆍  open bluetoothctl" \
     | pick bluetooth) || exit 0
   case "$choice" in

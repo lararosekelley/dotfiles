@@ -55,7 +55,7 @@ fi
 # only adds the script and leaves the settings file as it is.
 if ! command -v herdr > /dev/null; then
   warn "herdr is not installed; once it is, rerun scripts/setup/config-repos for its Claude hook"
-elif herdr integration status 2> /dev/null | grep -q '^claude: current'; then
+elif grep -q '^claude: current' <<< "$(herdr integration status 2> /dev/null)"; then
   say "present: herdr's claude integration"
 else
   run herdr integration install claude

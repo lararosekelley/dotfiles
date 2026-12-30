@@ -66,8 +66,8 @@ fi
 from_repo() {
   local blob
   blob=$(git hash-object "$1" 2> /dev/null) || return 1
-  git -C "$source" log --format= --raw --no-abbrev -- "${@:2}" 2> /dev/null \
-    | awk '{ print $4 }' | grep -qx "$blob"
+  grep -qx "$blob" <<< "$(git -C "$source" log --format= --raw --no-abbrev \
+    -- "${@:2}" 2> /dev/null | awk '{ print $4 }')"
 }
 
 # Ly 1.5 changed the config's settings, so it has a config of its own; without

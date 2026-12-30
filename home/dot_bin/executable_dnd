@@ -9,7 +9,7 @@
 
 set -uo pipefail
 
-on() { makoctl mode 2> /dev/null | grep -qx do-not-disturb; }
+on() { grep -qx do-not-disturb <<< "$(makoctl mode 2> /dev/null)"; }
 
 if [ "${1:-}" = status ]; then
   if on; then
